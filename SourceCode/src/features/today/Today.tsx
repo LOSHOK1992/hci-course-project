@@ -1,0 +1,425 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronRight,
+  MapPin,
+  Moon,
+  Plus,
+  Sprout,
+  Sun,
+} from 'lucide-react'
+import { useApp, useNow } from '../../app/state'
+import {
+  activePath,
+  currentActivity,
+  currentStudy,
+  dailySummary,
+  selectAvatarView,
+  studySeconds,
+} from '../../domain/selectors'
+import type { Place, Snapshot } from '../../domain/model'
+import { dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
+import { AvatarSlot, labels, placeNames } from '../../ui/common'
+import { useLaunch } from '../../ui/useLaunch'
+import mark from './art/mark.svg'
+import book from './art/book.svg'
+import shoe from './art/shoe.svg'
+import moon from './art/moon.svg'
+import styles from './Today.module.css'
+
+type Summary = ReturnType<typeof dailySummary>
+const shortcuts = [
+  { to: '/study', title: '专注学习', art: book },
+  { to: '/move', title: '动一动', art: shoe },
+  { to: '/rest', title: '休息一下', art: moon },
+]
+const moods = ['状态不错', '眼睛累', '想动一动', '有点紧张'] as const
+
+function Header({ now }: { now: number }) {
+  const { place, choosePlace, state, send } = useApp()
+  return (
+    <header className={styles.header}>
+      <h1 aria-label="今天">
+        <span className={styles.brand}>
+          <img src={mark} alt="" />
+          校园健康管家
+        </span>
+        <span className={styles.title}>今天</span>
+      </h1>
+      <div className={styles.tools}>
+        <span className={styles.date}>{dayTitle(now)}</span>
+        {!state.preferences.showAvatar && (
+          <button
+            className={styles.show}
+            aria-label="显示杉团"
+            title="显示杉团"
+            onClick={() => send({ type: 'preferences', patch: { showAvatar: true } })}
+          >
+            <Sprout size={19} />
+          </button>
+        )}
+        <label className={styles.place}>
+          <MapPin size={16} />
+          {place ? placeNames[place] : '选择场景'}
+          <ChevronDown size={14} />
+          <select
+            aria-label="选择场景"
+            value={place ?? ''}
+            onChange={(e) => choosePlace((e.target.value || undefined) as Place | undefined)}
+          >
+            <option value="">未选择</option>
+            {Object.entries(placeNames).map(([k, name]) => (
+              <option key={k} value={k}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </header>
+  )
+}
+
+type Prompt = { title: string; message: string; cta: string; to: string; reason?: string }
+
+function getPrompt(
+  state: Snapshot,
+  now: number,
+  place: Place | undefined,
+  answer: string | null | undefined,
+): Prompt {
+  const path = activePath(state)
+  const activity = currentActivity(state)
+  const study = currentStudy(state)
+  const view = selectAvatarView(state, now)
+  if (path && activity) {
+    const seconds = elapsed(activity.runningSpans, now)
+    return {
+      title: labels[activity.kind] + (activity.status === 'paused' ? '已暂停' : '中'),
+      message: '已计时 ' + timerText(seconds),
+      cta: '返回活动',
+      to: path,
+    }
+  }
+  if (path && study) {
+    const running = state.runtime.activeRef?.kind === 'study'
+    const due = running && !view.muted && view.reminder === 'due'
+    return {
+      title: due ? '有空时，歇一会儿' : (running ? '学习中 · ' : '已暂停 · ') + study.title,
+      message: due
+        ? '已学习 ' + Math.floor(studySeconds(state, study, now) / 60) + ' 分钟，做完这题再休息吧。'
+        : study.note || '本次学习 ' + timerText(studySeconds(state, study, now)),
+      cta: '返回学习',
+      to: path,
+    }
+  }
+  const last = state.windDowns[0]
+  if (view.muted && last)
+    return {
+      title: '今晚，好好休息',
+      message: '提醒已静音至 ' + timeOf(last.quietUntil) + '，醒来再补记作息。',
+      cta: '记录睡眠',
+      to: '/sleep',
+    }
+  const quiet = place === 'library' && state.preferences.quietPlaces.includes('library')
+  if (answer === '眼睛累' || answer === '有点紧张' || quiet) {
+    const reason =
+      answer === '眼睛累'
+        ? '你刚记录了眼睛累，试试暂时离开屏幕。'
+        : answer === '有点紧张'
+          ? '你刚记录了有点紧张，给自己留一点安静时间。'
+          : '你选择了图书馆，已设置优先安静活动。'
+    return {
+      title: answer === '眼睛累' ? '让眼睛休息一会儿' : '给自己一点空闲',
+      message: '放下屏幕，歇 3 分钟再回来。',
+      cta: '离屏短休',
+      to: '/break',
+      reason,
+    }
+  }
+  if (answer === '想动一动' || place === 'dorm') {
+    return {
+      title: '起来活动一下吧',
+      message: '用几分钟动一动，换换心情。',
+      cta: '去运动',
+      to: '/move',
+      reason: answer === '想动一动' ? '你刚选择了想动一动。' : '你选择了宿舍，可以试试原地活动。',
+    }
+  }
+  const hour = Number(timeOf(now).slice(0, 2))
+  const greeting = hour < 6 ? '夜深了' : hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好'
+  return hour >= 22 || hour < 6
+    ? {
+        title: greeting + '，准备休息了吗？',
+        message: '留一句进度，明天再接着来。',
+        cta: '睡前收尾',
+        to: '/wind-down',
+      }
+    : {
+        title: answer === '状态不错' ? '状态不错呀！' : greeting + '，今天怎么样？',
+        message: state.preferences.showAvatar
+          ? '课间有空吗？和杉团去走走吧。'
+          : '课间有空吗？出去走走吧。',
+        cta: '去走走',
+        to: '/move',
+      }
+}
+
+function Hero({ now, answer }: { now: number; answer?: string | null }) {
+  const { state, place } = useApp()
+  const launch = useLaunch()
+  const [why, setWhy] = useState('')
+  const prompt = getPrompt(state, now, place, answer)
+  const view = selectAvatarView(state, now)
+  const night = view.muted || view.activity === 'nap' || prompt.to === '/wind-down'
+  const reduced = state.preferences.reducedMotion
+  const [replay, setReplay] = useState(0)
+  const shown = !!prompt.reason && why === prompt.reason
+  return (
+    <>
+      <section
+        className={styles.hero}
+        data-night={night}
+        data-pose={view.activity}
+        aria-label="当前状态"
+      >
+        <div className={styles.copy}>
+          <span className={styles.chip}>
+            {night ? <Moon size={16} /> : <Sun size={16} />}{' '}
+            <span className={styles.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
+            {place ? placeNames[place] : '校园日常'}
+          </span>
+          <h2>{prompt.title}</h2>
+          <p>{prompt.message}</p>
+          <div className={styles.actions}>
+            {prompt.to === '/break' ? (
+              <button className={styles.cta} onClick={() => launch('break', 3)}>
+                {prompt.cta}
+                <ArrowRight size={17} />
+              </button>
+            ) : (
+              <Link className={styles.cta} to={prompt.to}>
+                {prompt.cta}
+                <ArrowRight size={17} />
+              </Link>
+            )}
+            {prompt.reason && (
+              <button
+                className={styles.reason}
+                aria-expanded={shown}
+                onClick={() => setWhy(shown ? '' : (prompt.reason ?? ''))}
+              >
+                为什么推荐
+              </button>
+            )}
+          </div>
+        </div>
+        {state.preferences.showAvatar && (
+          <div className={styles.companion}>
+            <AvatarSlot key={replay} />
+            {!reduced && (
+              <button
+                className={styles.replay}
+                aria-label="重播杉团动作"
+                onClick={() => setReplay((n) => n + 1)}
+              />
+            )}
+          </div>
+        )}
+      </section>
+      {shown && (
+        <p className={styles.explain} role="status">
+          {prompt.reason} 修改场景或感受即可调整。
+        </p>
+      )}
+    </>
+  )
+}
+
+function ProgressNote() {
+  const { state, send } = useApp()
+  const navigate = useNavigate()
+  const last = state.windDowns[0]
+  if (
+    !last?.studyId ||
+    activePath(state) ||
+    state.studies.some((study) => study.previousId === last.studyId)
+  )
+    return null
+  const previous = state.studies.find((v) => v.id === last.studyId)
+  if (!previous) return null
+  return (
+    <div className={styles.note}>
+      <span>上次进度 · {last.note || previous.title}</span>
+      <button
+        onClick={() => {
+          const id = send({
+            type: 'startStudy',
+            title: previous.title,
+            previousId: previous.id,
+            intervalSec: state.preferences.intervalSec,
+            seated: false,
+          })
+          navigate('/study/s-' + id)
+        }}
+      >
+        继续上次任务
+      </button>
+    </div>
+  )
+}
+
+function Feelings({ summary }: { summary: Summary }) {
+  const { send } = useApp()
+  const current = summary.feedback
+  return (
+    <section className={styles.box}>
+      <div className={styles.bar}>
+        <h2>现在感觉如何？</h2>
+        <small role="status" className={styles.tag}>
+          {current ? '已记录 · ' + timeOf(current.recordedAt) : '可选'}
+        </small>
+      </div>
+      <div className={styles.moods}>
+        {moods.map((answer) => (
+          <button
+            key={answer}
+            aria-pressed={current?.answer === answer}
+            onClick={() => {
+              if (current?.answer !== answer) send({ type: 'checkIn', answer })
+            }}
+          >
+            {answer}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Footprints({ summary }: { summary: Summary }) {
+  const sleep = summary.sleep[0]
+  const known = summary.movement.some((v) => v.actualSec !== null)
+  const values = [
+    { label: '学习间歇', value: summary.breakCount || null, unit: '次', to: '/study' },
+    {
+      label: '运动时长',
+      value: known ? Math.round(summary.moveSec / 60) : null,
+      unit: '分钟',
+      to: '/move',
+    },
+    {
+      label: '昨夜睡眠',
+      value: sleep ? Number((summary.sleepSec / 3600).toFixed(1)) : null,
+      unit: '小时',
+      to: sleep ? '/sleep?id=' + sleep.id : '/sleep',
+    },
+  ]
+  return (
+    <section className={styles.box}>
+      <div className={styles.bar}>
+        <h2>今天的足迹</h2>
+        <Link className={styles.add} to="/sleep">
+          <Plus size={15} />
+          补记睡眠
+        </Link>
+      </div>
+      <div className={styles.stats}>
+        {values.map(({ label, value, unit, to }) => (
+          <Link key={label} to={to}>
+            <span>
+              {value === null ? (
+                <span aria-label="待记录" className={styles.pending}>
+                  —
+                </span>
+              ) : (
+                <>
+                  <strong>{value}</strong> {unit}
+                </>
+              )}
+            </span>
+            <small>{label}</small>
+          </Link>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function RecordsList({ summary }: { summary: Summary }) {
+  const rows = [
+    ...summary.activities.map((a) => ({
+      id: a.id,
+      to: '/records/' + a.id,
+      at: a.endedAt ?? a.createdAt,
+      name: labels[a.kind],
+      duration: a.actualSec,
+    })),
+    ...summary.sleep.map((s) => ({
+      id: s.id,
+      to: '/sleep?id=' + s.id,
+      at: s.awakeAt,
+      name: '夜间睡眠',
+      duration: (s.awakeAt - s.asleepAt) / 1000,
+    })),
+  ].sort((a, b) => b.at - a.at)
+  const [more, setMore] = useState(false)
+  return (
+    <section className={styles.box}>
+      <div className={styles.bar}>
+        <h2>最近记录</h2>
+        {rows.length > 3 && (
+          <button className={styles.add} onClick={() => setMore(!more)} aria-expanded={more}>
+            {more ? '收起' : '查看全部'}
+          </button>
+        )}
+      </div>
+      {rows.length === 0 && (
+        <p className={styles.empty}>
+          <Sprout size={23} />
+          完成第一次活动，足迹会留在这里。
+        </p>
+      )}
+      {rows.slice(0, more ? undefined : 3).map((row) => (
+        <Link className={styles.record} key={row.id} to={row.to}>
+          <time>{timeOf(row.at)}</time>
+          <b>{row.name}</b>
+          <span>{row.duration === null ? '时长待补' : timerText(row.duration)}</span>
+          <ChevronRight size={16} />
+        </Link>
+      ))}
+    </section>
+  )
+}
+
+export function Today() {
+  const { state } = useApp()
+  const now = useNow()
+  const summary = dailySummary(state, now)
+  return (
+    <div className={styles.home}>
+      <Header now={now} />
+      <Hero now={now} answer={summary.feedback?.answer} />
+      <ProgressNote />
+      <div className={styles.columns}>
+        <div className={styles.stack}>
+          <div className={styles.quick} role="group" aria-label="快速开始">
+            {shortcuts.map(({ to, title, art }) => (
+              <Link key={to} to={to}>
+                <img src={art} alt="" />
+                {title}
+              </Link>
+            ))}
+          </div>
+          <Feelings summary={summary} />
+        </div>
+        <div className={styles.stack}>
+          <Footprints summary={summary} />
+          <RecordsList summary={summary} />
+        </div>
+      </div>
+    </div>
+  )
+}

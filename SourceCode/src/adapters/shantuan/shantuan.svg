@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 225" aria-hidden="true">
+<ellipse cx="112" cy="204" rx="79" ry="11" fill="#203f3c" opacity=".18"/>
+<g class="body" stroke="#294a3e" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round">
+<g class="sprout">
+<path d="M107 68Q108 44 95 37M107 52Q115 30 125 26" stroke-width="6" fill="none"/>
+<path d="M105 48Q70 52 60 19Q98 11 105 48" fill="#8cca47"/>
+<path d="M110 42Q112-2 163 7Q154 48 110 42" fill="#a6d94a"/>
+<path d="M108 45l-25-15m30 9 23-18" stroke="#4e8a3d" stroke-width="3"/>
+</g>
+<ellipse fill="#fff8db" cx="74" cy="189" rx="21" ry="17"/>
+<ellipse fill="#fff8db" cx="148" cy="189" rx="21" ry="17"/>
+<path fill="#fffdf2" d="M31 135C20 91 55 50 109 50S193 91 188 135Q198 193 110 193Q22 193 31 135Z"/>
+<path d="M35 143Q66 187 119 181Q170 176 184 145Q182 189 110 190Q40 189 35 143" fill="#f5e8c9" stroke="none"/>
+<path d="M72 63Q45 75 42 98" stroke="#fff" stroke-width="8" fill="none"/>
+
+<g class="sport">
+<path d="M176 75q23-30 32-11l-28 21q32-7 29 10l-33-5" fill="#ff8147"/>
+<path d="M38 89Q99 74 181 89L173 73Q118 53 48 74Z" fill="#ff9256"/>
+<path d="M47 80Q109 64 174 81" stroke="#fff7d4" fill="none" stroke-width="4"/>
+</g>
+<g fill="#ffb09d" stroke="none">
+<ellipse cx="57" cy="125" rx="14" ry="7.5"/>
+<ellipse cx="154" cy="125" rx="14" ry="7.5"/>
+</g>
+<g class="rest">
+<path d="M62 110q11 12 22 0m43 0q11 12 22 0m-49 17q5 4 10 0" fill="none"/>
+</g>
+<g class="awake">
+<g class="blink" fill="#223c34" stroke="none">
+<ellipse cx="74" cy="107" rx="6" ry="9"/>
+<ellipse cx="137" cy="107" rx="6" ry="9"/>
+<circle cx="72" cy="104" r="2" fill="white"/>
+<circle cx="135" cy="104" r="2" fill="white"/>
+</g>
+<path d="M97 117q9 13 18 0" fill="none"/>
+</g>
+<g class="book">
+<path d="M106 154Q76 137 43 140l8 49q33-2 55 8q27-9 57-8l9-49q-33-3-66 14Z" fill="#329779"/>
+<path d="M106 154v42M51 147q26 0 47 13m16 0q20-13 47-13" fill="none" stroke="#d9f6dc" stroke-width="3"/>
+<path d="M41 151q25-7 22 16q-4 16-22 7q-19-8 0-23m129 0q-22-7-20 16q4 16 22 7q19-8-2-23" fill="#fffdf2"/>
+<path class="mark" d="M125 147l14-4-2 30-6-6-8 7Z" fill="#ffbf52" stroke-width="2"/>
+</g>
+<g class="rest">
+<path d="M22 174Q-1 140 48 145Q104 157 169 145Q213 138 190 178Q222 212 160 204Q107 199 53 206Q-5 213 22 174Z" fill="#aba4ec"/>
+<path d="M83 151q-6 15-18 15t-12-17m73 3q9 16 21 14t12-18" fill="#fffdf2"/>
+<path d="M110 165l4 10 11 1-8 7 2 11-9-5-10 5 2-11-8-7 11-1Z" stroke="none" fill="#fff6a6"/>
+</g>
+<g class="bag">
+<path d="M48 133L132 182" stroke="#623f27" stroke-width="10"/>
+<path d="M48 133L132 182" stroke="#f39843" stroke-width="5"/>
+<rect x="110" y="151" width="55" height="39" rx="13" fill="#ffad45" transform="rotate(-9 135 170)"/>
+<path d="M111 170l49-8" stroke-width="3"/>
+<rect x="130" y="162" width="10" height="11" rx="3" fill="#fff3ba" stroke-width="2.5"/>
+ <path d="M47 138q-27-10-30 13q5 28 34 7" fill="#fffdf2"/>
+ <g class="wave">
+<path d="M170 129Q182 96 197 111Q213 131 179 151" fill="#fffdf2"/>
+</g>
+</g>
+
+
+</g>
+<g class="rest">
+<g class="zzz" fill="#fff6b7" font-family="sans-serif" font-size="24" font-weight="bold">
+<text x="163" y="55">z</text>
+<text x="183" y="36" font-size="30">Z</text>
+</g>
+</g>
+</svg>

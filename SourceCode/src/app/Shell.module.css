@@ -14,7 +14,6 @@
   padding: 36px 20px;
 }
 .logo,
-.logo span,
 .sidebar nav a,
 .local {
   display: flex;
@@ -27,14 +26,6 @@
   letter-spacing: 0.5px;
   color: var(--ink);
   padding-left: 6px;
-}
-.logo span {
-  width: 39px;
-  height: 39px;
-  justify-content: center;
-  border-radius: 14px;
-  color: white;
-  background: var(--primary);
 }
 .sidebar nav {
   display: flex;
@@ -115,7 +106,7 @@
     font-size: 12px;
   }
   .sidebar nav a:global(.active) {
-    background: transparent;
+    background: #e7f4e9;
   }
   .content {
     padding: 22px 18px calc(106px + env(safe-area-inset-bottom));
@@ -124,8 +115,12 @@
   .mobileSettings {
     display: flex;
     position: absolute;
-    top: 29px;
-    right: 20px;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    top: 22px;
+    right: 8px;
     color: var(--muted);
   }
   .content header {

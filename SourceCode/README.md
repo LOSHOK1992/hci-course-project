@@ -70,7 +70,7 @@ export function Example() {
 
 [接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。基础版不请求摄像头和定位权限。
 
-- **AvatarPort** 默认关闭。启用时由 `AvatarSlot` 传入只读视图。新增分身时实现挂载、更新和释放，不允许分身改写活动。
+- **AvatarPort** 首页通过 `AvatarSlot` 将只读状态传给[杉团插画](./src/adapters/shantuan/index.ts)。新用户默认显示，旧快照沿用已存偏好。可在设置中隐藏角色、减少动效，或点首页的嫩芽按钮重新显示。角色只响应应用状态，不改写活动。
 - **ContextPort** 默认不提供推测。当前地点由用户手选，保存在会话内。后续通过 `read` 提供有来源和有效期的候选信息，手动更正优先。
 - **CounterPort** 当前由手动次数输入驱动，提交前可以更正。接入体感时将采样生命周期从结算表单移到主动授权的运动阶段，使用累计值并区分来源。离开页面或切后台要停止设备。
 

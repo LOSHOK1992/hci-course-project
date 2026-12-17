@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="art" viewBox="0 0 700 330" aria-hidden="true">
+<defs>
+<g id="tree">
+<path d="M0 0C-48 0-36-35-23-48C-28-69-9-95 0-95C20-94 26-68 25-51C51-14 25 0 0 0" fill="currentColor"/>
+<path d="M0 15V-67m1 40 14-17m-15 7-13-15" fill="none" stroke="#255948" stroke-width="3" stroke-linecap="round"/>
+</g>
+<pattern id="pane" width="19" height="22" patternUnits="userSpaceOnUse">
+<path fill="#ffdf8c" d="M3 1h10v14H3z"/>
+</pattern>
+<g id="star">
+<path d="M0 -11Q1 0 9 0Q0 1 0 11Q-2 0-9 0Q-1-1 0-11" fill="#fff5be"/>
+</g>
+</defs>
+<path fill="#ffeba7" d="M429 48a43 43 0 1 0 50 54a42 42 0 0 1-50-54"/>
+<use href="#star" x="320" y="105"/>
+<use href="#star" x="187" y="182"/>
+<use href="#star" x="565" y="52"/>
+<use href="#star" x="618" y="110"/>
+<use href="#star" x="532" y="122"/>
+<use href="#star" x="665" y="33"/>
+<use href="#star" x="221" y="75"/>
+<use href="#star" x="389" y="138"/>
+<use href="#star" x="312" y="41"/>
+<path d="M0 325Q125 260 198 262C284 265 319 130 426 170Q597 209 700 112V330H0" fill="#49568d"/>
+<path d="M30 330Q163 251 308 241Q442 222 503 199Q628 136 700 175V330H30" fill="#384777"/>
+<g transform="translate(272 105)">
+<path fill="#6673a7" d="M0 64h304v108H0Z"/>
+<path class="window" fill="url(#pane)" d="M6 75h292v83H6Z"/>
+<path fill="#384574" d="M-9 65L14 43H283L314 65Z"/>
+<path fill="#6673a7" d="M68 26h82v137H68zM85-6h48v55H85z"/>
+<path fill="#384574" d="M75-3l34-29 34 29ZM56 43l25-22h55l27 22Z"/>
+<path fill="#44756a" d="M89 154v-28a20 20 0 0 1 40 0v28Z"/>
+<circle cx="109" cy="72" r="19" fill="#fff8db" stroke="#384574" stroke-width="4"/>
+<path d="M109 57v16l12 5M109-28v-17" fill="none" stroke="#384574" stroke-width="3" stroke-linecap="round"/>
+<path fill="#f88c52" d="M110-45l29 6-29 6Z"/>
+</g>
+<g color="#293963">
+<use href="#tree" x="259" y="240"/>
+<use href="#tree" x="655" y="201"/>
+<use href="#tree" transform="translate(701 210) scale(1.6)"/>
+</g>
+<g color="#52679c">
+<use href="#tree" x="304" y="253"/>
+<use href="#tree" transform="translate(208 275) scale(.72)"/>
+<use href="#tree" x="621" y="231"/>
+</g>
+<path d="M0 330Q178 271 353 246T700 230V330Z" fill="#384777"/>
+<path d="M0 330Q224 254 400 271T700 246V330Z" fill="#23365b"/>
+<path d="M390 249Q233 273 330 305L409 330H556Q256 275 410 247Z" fill="#576da1"/>
+<path d="M0 330Q84 272 130 300Q168 259 206 298Q269 269 306 330ZM615 330Q615 298 649 286Q658 225 700 232V330" fill="#1e2e54"/>
+<g transform="translate(95 317)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(178 298)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(223 312)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(286 293)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(660 301)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(684 269)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+<g transform="translate(284 261)" fill="#fff8d7">
+<ellipse rx="4" ry="10"/>
+<ellipse rx="10" ry="4"/>
+<circle r="3.5" fill="#fcb74c"/>
+</g>
+</svg>

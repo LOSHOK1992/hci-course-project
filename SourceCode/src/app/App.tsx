@@ -1,20 +1,12 @@
 import { HashRouter, NavLink, Route, Routes, Navigate, Link } from 'react-router-dom'
-import {
-  BookOpen,
-  Footprints,
-  Moon,
-  LayoutGrid,
-  Settings,
-  HeartPulse,
-  ShieldCheck,
-} from 'lucide-react'
+import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
 import { AppProvider } from './state'
 import { createServices } from './services'
-import { AvatarSlot } from '../ui/common'
 import { Today, Records, SettingsPage } from '../features/today'
 import { Study, StudySession } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Rest, WindDown, Sleep } from '../features/rest'
+import logo from '../features/today/art/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 
@@ -33,9 +25,7 @@ export default function App({ services = defaults }) {
         <div className={styles.shell}>
           <aside className={styles.sidebar}>
             <Link className={styles.logo} to="/today">
-              <span>
-                <HeartPulse size={26} />
-              </span>
+              <img src={logo} width="36" height="38" alt="" />
               校园健康管家
             </Link>
             <nav aria-label="主导航">
@@ -54,7 +44,6 @@ export default function App({ services = defaults }) {
             <Link className={styles.mobileSettings} to="/settings" aria-label="设置">
               <Settings size={21} />
             </Link>
-            <AvatarSlot />
             <Routes>
               <Route path="/today" element={<Today />} />
               <Route path="/records/:id" element={<Records />} />

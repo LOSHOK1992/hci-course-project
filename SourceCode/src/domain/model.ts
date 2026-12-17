@@ -142,7 +142,7 @@ export function initialState(): Snapshot {
       intervalSec: 3000,
       quietPlaces: ['library'],
       reducedMotion: false,
-      showAvatar: false,
+      showAvatar: true,
     },
   }
 }

@@ -1,4 +1,5 @@
-import { ManualContext, ManualCounter, noAvatar, systemClock } from '../adapters/defaults'
+import { ManualContext, ManualCounter, systemClock } from '../adapters/defaults'
+import { shantuan } from '../adapters/shantuan'
 import { localSnapshot } from '../adapters/storage'
 import type { Services } from '../ports'
 
@@ -6,7 +7,7 @@ export function createServices(): Services {
   return {
     clock: systemClock,
     store: localSnapshot(),
-    avatar: noAvatar,
+    avatar: shantuan,
     context: new ManualContext(() => null),
     counter: () => new ManualCounter(),
     newId: () =>
