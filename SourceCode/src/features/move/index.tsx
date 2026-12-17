@@ -5,6 +5,7 @@ import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, isMove } from '../../domain/selectors'
 import { elapsed } from '../../domain/time'
 import { Page, Missing, TimerCard, labels, Ongoing, placeNames } from '../../ui/common'
+import { BreakTimer } from '../../ui/BreakTimer'
 import { useLaunch } from '../../ui/useLaunch'
 import type { Activity } from '../../domain/model'
 
@@ -117,6 +118,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const [settle, setSettle] = useState(false)
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to={mode === 'nap' ? '/rest' : '/today'} />
+  const Timer = mode === 'break' ? BreakTimer : TimerCard
   const moving = isMove(activity)
   const seconds = elapsed(activity.runningSpans, now)
   const remaining = (activity.plannedSec ?? 0) - seconds
@@ -124,7 +126,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const back = study ? '/study/' + study.id : '/today'
   return (
     <Page title={labels[activity.kind]}>
-      <TimerCard
+      <Timer
         title={moving ? '已运动' : remaining <= 0 ? '计时已结束' : '剩余时间'}
         seconds={moving ? seconds : Math.max(remaining, 0)}
       >
@@ -151,7 +153,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
             </button>
           </div>
         )}
-      </TimerCard>
+      </Timer>
       {settle && (
         <form
           className="panel"

@@ -48,9 +48,12 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       schedule(s, study.id, stamp)
       break
     }
+    case 'restoreReminder':
+      if (running && r?.state === 'muted') schedule(s, study.id, stamp)
+      break
     case 'toggleSeat': {
       if (!running) return
-      if (study.seatedSpans.at(-1)?.end === null) closeSpan(study.seatedSpans, now)
+      if (study.seatedSpans.at(-1)?.end === null) pause(s, study, now)
       else study.seatedSpans.push({ start: now, end: null })
       touch(study, now)
       break

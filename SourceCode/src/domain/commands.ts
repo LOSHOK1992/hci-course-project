@@ -2,7 +2,10 @@ import type { Activity, Preferences } from './model'
 
 export type StudyCommand =
   | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
-  | { type: 'toggleSeat' | 'pauseStudy' | 'resumeStudy' | 'endStudy'; studyId: string }
+  | {
+      type: 'toggleSeat' | 'restoreReminder' | 'pauseStudy' | 'resumeStudy' | 'endStudy'
+      studyId: string
+    }
   | { type: 'saveNote'; studyId: string; note: string }
   | {
       type: 'respondReminder'

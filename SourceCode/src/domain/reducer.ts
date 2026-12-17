@@ -10,6 +10,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
   const draft = structuredClone(state)
   draft.savedAt = stamp.now
   switch (c.type) {
+    case 'restoreReminder':
     case 'toggleSeat':
     case 'startStudy':
     case 'pauseStudy':

@@ -6,7 +6,7 @@ import { Today, Records, SettingsPage } from '../features/today'
 import { Study, StudySession } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Rest, WindDown, Sleep } from '../features/rest'
-import logo from '../features/today/art/mark.svg'
+import logo from '../ui/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 

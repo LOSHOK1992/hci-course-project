@@ -1,15 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import {
-  ArrowRight,
-  ChevronDown,
-  ChevronRight,
-  MapPin,
-  Moon,
-  Plus,
-  Sprout,
-  Sun,
-} from 'lucide-react'
+import { ArrowRight, ChevronRight, Moon, Plus, Sprout, Sun } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import {
   activePath,
@@ -21,9 +12,10 @@ import {
 } from '../../domain/selectors'
 import type { Place, Snapshot } from '../../domain/model'
 import { dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
-import { AvatarSlot, labels, placeNames } from '../../ui/common'
+import { labels } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
-import mark from './art/mark.svg'
+import { CampusHeader, Companion } from '../../ui/Campus'
+import campus from '../../ui/Campus.module.css'
 import book from './art/book.svg'
 import shoe from './art/shoe.svg'
 import moon from './art/moon.svg'
@@ -36,51 +28,6 @@ const shortcuts = [
   { to: '/rest', title: '休息一下', art: moon },
 ]
 const moods = ['状态不错', '眼睛累', '想动一动', '有点紧张'] as const
-
-function Header({ now }: { now: number }) {
-  const { place, choosePlace, state, send } = useApp()
-  return (
-    <header className={styles.header}>
-      <h1 aria-label="今天">
-        <span className={styles.brand}>
-          <img src={mark} alt="" />
-          校园健康管家
-        </span>
-        <span className={styles.title}>今天</span>
-      </h1>
-      <div className={styles.tools}>
-        <span className={styles.date}>{dayTitle(now)}</span>
-        {!state.preferences.showAvatar && (
-          <button
-            className={styles.show}
-            aria-label="显示杉团"
-            title="显示杉团"
-            onClick={() => send({ type: 'preferences', patch: { showAvatar: true } })}
-          >
-            <Sprout size={19} />
-          </button>
-        )}
-        <label className={styles.place}>
-          <MapPin size={16} />
-          {place ? placeNames[place] : '选择场景'}
-          <ChevronDown size={14} />
-          <select
-            aria-label="选择场景"
-            value={place ?? ''}
-            onChange={(e) => choosePlace((e.target.value || undefined) as Place | undefined)}
-          >
-            <option value="">未选择</option>
-            {Object.entries(placeNames).map(([k, name]) => (
-              <option key={k} value={k}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-    </header>
-  )
-}
 
 type Prompt = { title: string; message: string; cta: string; to: string; reason?: string }
 
@@ -160,7 +107,7 @@ function getPrompt(
     : {
         title: answer === '状态不错' ? '状态不错呀！' : greeting + '，今天怎么样？',
         message: state.preferences.showAvatar
-          ? '课间有空吗？和杉团去走走吧。'
+          ? '和杉团去水杉林下走走吧。'
           : '课间有空吗？出去走走吧。',
         cta: '去走走',
         to: '/move',
@@ -173,23 +120,17 @@ function Hero({ now, answer }: { now: number; answer?: string | null }) {
   const [why, setWhy] = useState('')
   const prompt = getPrompt(state, now, place, answer)
   const view = selectAvatarView(state, now)
-  const night = view.muted || view.activity === 'nap' || prompt.to === '/wind-down'
-  const reduced = state.preferences.reducedMotion
-  const [replay, setReplay] = useState(0)
+  const hour = Number(timeOf(now).slice(0, 2))
+  const night = view.muted || view.activity === 'nap' || hour >= 20 || hour < 6
   const shown = !!prompt.reason && why === prompt.reason
   return (
     <>
-      <section
-        className={styles.hero}
-        data-night={night}
-        data-pose={view.activity}
-        aria-label="当前状态"
-      >
-        <div className={styles.copy}>
-          <span className={styles.chip}>
+      <section className={campus.hero} data-night={night} data-scene="garden" aria-label="当前状态">
+        <div className={campus.copy}>
+          <span className={campus.chip}>
             {night ? <Moon size={16} /> : <Sun size={16} />}{' '}
-            <span className={styles.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
-            {place ? placeNames[place] : '校园日常'}
+            <span className={campus.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
+            南理工 · 和平园
           </span>
           <h2>{prompt.title}</h2>
           <p>{prompt.message}</p>
@@ -216,18 +157,7 @@ function Hero({ now, answer }: { now: number; answer?: string | null }) {
             )}
           </div>
         </div>
-        {state.preferences.showAvatar && (
-          <div className={styles.companion}>
-            <AvatarSlot key={replay} />
-            {!reduced && (
-              <button
-                className={styles.replay}
-                aria-label="重播杉团动作"
-                onClick={() => setReplay((n) => n + 1)}
-              />
-            )}
-          </div>
-        )}
+        <Companion />
       </section>
       {shown && (
         <p className={styles.explain} role="status">
@@ -252,7 +182,7 @@ function ProgressNote() {
   if (!previous) return null
   return (
     <div className={styles.note}>
-      <span>上次进度 · {last.note || previous.title}</span>
+      <span className={styles.progress}>上次进度 · {last.note || previous.title}</span>
       <button
         onClick={() => {
           const id = send({
@@ -336,6 +266,7 @@ function Footprints({ summary }: { summary: Summary }) {
                 </span>
               ) : (
                 <>
+                  {to === '/study' && <span className={styles.bloom} aria-hidden="true" />}
                   <strong>{value}</strong> {unit}
                 </>
               )}
@@ -399,8 +330,8 @@ export function Today() {
   const now = useNow()
   const summary = dailySummary(state, now)
   return (
-    <div className={styles.home}>
-      <Header now={now} />
+    <div className={campus.page}>
+      <CampusHeader now={now} title="今天" />
       <Hero now={now} answer={summary.feedback?.answer} />
       <ProgressNote />
       <div className={styles.columns}>

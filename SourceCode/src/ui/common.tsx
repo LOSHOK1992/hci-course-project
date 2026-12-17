@@ -136,18 +136,20 @@ export function ConfirmButton({
     </>
   )
 }
-export function AvatarSlot() {
+export function AvatarSlot({ reading = false }: { reading?: boolean } = {}) {
   const { state } = useApp()
   const enabled = state.preferences.showAvatar
-  return enabled ? <ActiveAvatar /> : null
+  return enabled ? <ActiveAvatar reading={reading} /> : null
 }
-function ActiveAvatar() {
+function ActiveAvatar({ reading }: { reading: boolean }) {
   const { services, state } = useApp()
   const now = useNow()
   const target = useRef<HTMLDivElement>(null)
   const instance = useRef<ReturnType<AvatarPort['mount']> | null>(null)
   const view = selectAvatarView(state, now)
-  const { activity, reminder, muted, reducedMotion } = view
+  const { muted, reducedMotion } = view
+  const activity = reading ? 'study' : view.activity
+  const reminder = !muted && view.activity === 'study' ? view.reminder : 'none'
   useEffect(() => {
     if (!target.current) return
     const next = { activity, reminder, muted, reducedMotion }

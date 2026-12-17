@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" preserveAspectRatio="none">
+  <title>和平园的水杉林与二月兰</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#bde7d2"/><stop offset=".66" stop-color="#fffac5"/>
+    </linearGradient>
+    <linearGradient id="grass" x2="0" y2="1">
+      <stop stop-color="#d8e795"/><stop offset=".5" stop-color="#92c172"/><stop offset="1" stop-color="#408464"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fffed1"/><stop offset="1" stop-color="#ffffd9" stop-opacity="0"/>
+    </radialGradient>
+    <g id="fir">
+      <path d="M-9 2Q-4-4-4-20L-2-310H2L5-20Q5-4 10 2Z"/>
+      <path d="M0-60l-18-24m18 4 26-23m-26-9-24-22m24-11 20-17m-20-7-17-16m17-3 30-29M0-214l-25-22m25-3 24-15" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+      <g fill="currentColor">
+        <path d="M-44-91Q-39-99-27-96Q-23-111-7-100L-3-94Q-20-78-44-91M8-100Q11-124 36-114L43-109Q34-96 8-100M-49-137Q-33-158-7-142L-6-137Q-20-126-49-137M6-161Q19-181 40-169Q28-151 6-161"/>
+        <path d="M-54-193Q-45-208-22-202Q-12-222 8-214Q23-240 57-226Q46-196 4-200Q-20-174-54-193M-56-244Q-32-280 0-254Q25-287 53-267Q32-234-4-245Q-26-229-56-244"/>
+        <ellipse cy="-294" rx="58" ry="41"/>
+      </g>
+    </g>
+    <g id="grove">
+      <use href="#fir" x="2"/><use href="#fir" x="34" y="-8"/>
+      <use href="#fir" x="78" y="6"/><use href="#fir" x="136" y="-12"/>
+      <use href="#fir" x="171" y="2"/><use href="#fir" x="215" y="11"/>
+      <use href="#fir" x="269" y="-4"/><use href="#fir" x="306" y="8"/>
+    </g>
+    <g id="flower" fill="currentColor">
+      <path d="M0 0C-15-2-7-14 0-3C3-16 15-6 3 0C16 3 7 14 0 3C-4 16-14 6 0 0"/>
+      <circle r="2" fill="#ffda79"/>
+    </g>
+    <g id="spray">
+      <path fill="#488963" d="M21 7Q-7-1-8-16Q8-16 18-5Q12-24 21-35Q26-23 24-10Q34-26 46-22Q42-4 21 7"/>
+      <use href="#flower" color="#b293fa" x="4" y="-21"/>
+      <use href="#flower" color="#916cce" x="16" y="-7"/>
+      <use href="#flower" color="#dfcbff" x="22" y="-32"/>
+      <use href="#flower" color="#bba1ff" x="40" y="-19"/>
+      <use href="#flower" color="#ffefec" transform="translate(35 -1) scale(.65)"/>
+    </g>
+    <g id="bed">
+      <use href="#spray"/><use href="#spray" transform="translate(42 -5) scale(.78)"/>
+      <use href="#spray" transform="translate(110 14) scale(-1.2 1.2)"/>
+      <use href="#spray" transform="translate(119 -3) scale(.88)"/>
+      <use href="#spray" transform="translate(154 6) scale(1.15)"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h720v360H0z"/>
+  <g fill="#b2cea1" color="#bedf99">
+    <use href="#grove" x="24" y="222"/><use href="#grove" x="354" y="219"/>
+  </g>
+  <path fill="url(#grass)" d="M0 192Q226 210 345 220T720 182V360H0Z"/>
+  <g fill="#81a984" color="#89c081">
+    <use href="#grove" transform="translate(0 233) scale(1.17)"/>
+    <use href="#grove" transform="translate(401 230) scale(1.04)"/>
+  </g>
+  <g fill="#466e5d" color="#519669">
+    <use href="#fir" transform="translate(143 249) scale(1.52)"/>
+    <use href="#fir" transform="translate(216 257) scale(1.33)"/>
+    <use href="#fir" transform="translate(280 242) scale(1.15)"/>
+    <use href="#fir" transform="translate(472 252) scale(1.27)"/>
+    <use href="#fir" transform="translate(551 244) scale(1.56)"/>
+    <use href="#fir" transform="translate(628 256) scale(1.34)"/>
+    <use href="#fir" transform="translate(708 278) scale(1.89)"/>
+  </g>
+  <path fill="#ffeda9" d="M393 220Q323 242 398 266T343 360H155Q471 295 376 271T393 220"/>
+  <path fill="#fffbcd" d="M412 281q36 8-42 32l4-8q43-14 38-24M366 249q-13-8 13-23q-47 18-13 23"/>
+  <ellipse fill="url(#sun)" cx="353" cy="94" rx="200" ry="194"/>
+  <path fill="#fffadc" opacity=".24" d="M334 0h36L127 305H0ZM390 0h14L263 303h-73Z"/>
+  <g opacity=".86">
+    <use href="#bed" transform="translate(252 248) scale(.44)"/>
+    <use href="#bed" transform="translate(412 246) scale(.42)"/>
+    <use href="#bed" transform="translate(488 240) scale(.5)"/>
+    <use href="#bed" transform="translate(599 242) scale(.62)"/>
+    <use href="#bed" transform="translate(198 274) scale(.72)"/>
+    <use href="#bed" transform="translate(424 266) scale(.65)"/>
+    <use href="#bed" transform="translate(571 270) scale(.81)"/>
+  </g>
+  <use href="#bed" x="149" y="308"/><use href="#bed" x="23" y="340"/>
+  <use href="#bed" transform="translate(100 377) scale(1.32)"/>
+  <use href="#bed" transform="translate(457 309) scale(.84)"/>
+  <use href="#bed" transform="translate(535 345) scale(1.14)"/>
+  <use href="#bed" transform="translate(376 361) scale(1.08)"/>
+  <use href="#bed" transform="translate(604 382) scale(1.62)"/>
+  <use href="#bed" transform="translate(683 297) scale(1.2)"/>
+</svg>

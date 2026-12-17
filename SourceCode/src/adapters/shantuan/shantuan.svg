@@ -38,8 +38,9 @@
 <path d="M106 154Q76 137 43 140l8 49q33-2 55 8q27-9 57-8l9-49q-33-3-66 14Z" fill="#329779"/>
 <path d="M106 154v42M51 147q26 0 47 13m16 0q20-13 47-13" fill="none" stroke="#d9f6dc" stroke-width="3"/>
 <path d="M41 151q25-7 22 16q-4 16-22 7q-19-8 0-23m129 0q-22-7-20 16q4 16 22 7q19-8-2-23" fill="#fffdf2"/>
-<path class="mark" d="M125 147l14-4-2 30-6-6-8 7Z" fill="#ffbf52" stroke-width="2"/>
-</g>
+<g class="mark"><path d="M125 147l14-4-2 30-6-6-8 7Z" fill="#ffbf52" stroke-width="2"/>
+<path d="M132 154c-7-5-6 4-1 2-5 7 4 6 2 0 7 5 6-5 0-2 5-7-4-6-1 0" fill="#8853bc" stroke="none"/>
+</g></g>
 <g class="rest">
 <path d="M22 174Q-1 140 48 145Q104 157 169 145Q213 138 190 178Q222 212 160 204Q107 199 53 206Q-5 213 22 174Z" fill="#aba4ec"/>
 <path d="M83 151q-6 15-18 15t-12-17m73 3q9 16 21 14t12-18" fill="#fffdf2"/>

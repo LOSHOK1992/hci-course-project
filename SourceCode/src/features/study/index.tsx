@@ -1,65 +1,338 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useState } from 'react'
-import { BookOpen, Pause, Play } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import {
+  Armchair,
+  Bell,
+  BellOff,
+  BookOpen,
+  Check,
+  Clock3,
+  Coffee,
+  Footprints,
+  Moon,
+  Pause,
+  PencilLine,
+  Play,
+  Square,
+  Undo2,
+} from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import {
-  currentStudy,
   currentActivity,
   currentReminder,
+  currentStudy,
+  selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
-import { Page, Missing, Ongoing, TimerCard } from '../../ui/common'
-import { useLaunch } from '../../ui/useLaunch'
-import { timeOf, elapsed, timerText } from '../../domain/time'
+import { elapsed, timeOf, timerText } from '../../domain/time'
 import type { StudyCommand } from '../../domain/commands'
+import type { StudyBreak, StudySession as Session } from '../../domain/model'
+import { Missing, Ongoing } from '../../ui/common'
+import { CampusHeader, Companion } from '../../ui/Campus'
+import { useLaunch } from '../../ui/useLaunch'
+import campus from '../../ui/Campus.module.css'
+import styles from './Study.module.css'
+
+function Desk({ now, children, session }: { now: number; children: ReactNode; session?: Session }) {
+  const { place, state } = useApp()
+  const running = state.runtime.activeRef?.kind === 'study'
+  const quiet = place === 'library'
+  return (
+    <div className={campus.page}>
+      <CampusHeader title="学习" now={now} />
+      <section className={campus.hero} data-scene="desk">
+        <div className={campus.copy}>
+          <span className={campus.chip}>
+            <BookOpen size={16} />
+            {session
+              ? running
+                ? '本次学习'
+                : '已暂停'
+              : quiet
+                ? '南理工 · 图书馆'
+                : '南理工 · 图书馆窗景'}
+            {quiet && ' · 安静'}
+          </span>
+          {session ? (
+            <>
+              <strong className={campus.time} role="timer">
+                {timerText(studySeconds(state, session, now))}
+              </strong>
+              <h2 className={styles.task} title={session.title}>
+                {session.title}
+              </h2>
+            </>
+          ) : (
+            <>
+              <h2>开始一段学习</h2>
+              <p>{quiet ? '安静自习，书签会提醒你休息。' : '专注一会儿，记得抬头看看窗外。'}</p>
+            </>
+          )}
+        </div>
+        <Companion reading />
+      </section>
+      {children}
+    </div>
+  )
+}
 
 export function Study() {
   const { state, send } = useApp()
   const navigate = useNavigate()
+  const now = useNow()
+  const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
+  const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
+  const study = currentStudy(state)
+  if (currentActivity(state))
+    return (
+      <Desk now={now}>
+        <Ongoing />
+      </Desk>
+    )
+  if (study) return <Navigate replace to={'/study/' + study.id} />
   return (
-    <Page title="学习">
-      <Ongoing />
-      {!currentActivity(state) && !currentStudy(state) && (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const data = new FormData(e.currentTarget)
-            const id = send({
-              type: 'startStudy',
-              title: String(data.get('title')),
-              intervalSec: Number(data.get('interval')) * 60,
-              seated: data.has('seated'),
-            })
-            navigate('/study/s-' + id)
-          }}
-        >
-          <h2>
-            <BookOpen /> 开始一段学习
-          </h2>
+    <Desk now={now}>
+      <form
+        className={styles.card}
+        onSubmit={(event) => {
+          event.preventDefault()
+          const data = new FormData(event.currentTarget)
+          const id = send({
+            type: 'startStudy',
+            title: String(data.get('title')),
+            intervalSec: Number(minutes) * 60,
+            seated: data.has('seated'),
+          })
+          navigate('/study/s-' + id)
+        }}
+      >
+        <div className={styles.pair}>
           <label>
-            学习任务
-            <input name="title" maxLength={80} placeholder="例如，复习人机交互第三章" />
-          </label>
-          <label>
-            休息提醒间隔（分钟）
+            <span className={styles.label}>
+              <PencilLine size={19} />
+              学习任务<small>选填</small>
+            </span>
             <input
-              name="interval"
-              type="number"
-              min="1"
-              max="180"
-              required
-              defaultValue={state.preferences.intervalSec / 60}
+              aria-label="学习任务"
+              name="title"
+              maxLength={80}
+              placeholder="例如，复习数据结构的图论部分"
             />
           </label>
-          <label className="row">
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="interval">
+              <Bell size={19} />
+              休息提醒间隔（分钟）
+            </label>
+            <div className={styles.presets}>
+              {[25, 45, 50].map((n) => (
+                <button
+                  type="button"
+                  key={n}
+                  aria-pressed={!custom && Number(minutes) === n}
+                  onClick={() => {
+                    setCustom(false)
+                    setMinutes(String(n))
+                  }}
+                >
+                  {n}
+                </button>
+              ))}
+              <input
+                id="interval"
+                name="interval"
+
+                type="number"
+                min="1"
+                max="180"
+                placeholder="自定义"
+                required={custom}
+                value={custom ? minutes : ''}
+                onChange={(e) => {
+                  setCustom(true)
+                  setMinutes(e.target.value)
+                }}
+              />
+            </div>
+          </div>
+        </div>
+        <div className={styles.bottom}>
+          <label className={styles.seat}>
             <input name="seated" type="checkbox" />
-            我正坐着
+            <span>
+              我正坐着<small>同时记录这段久坐时间</small>
+            </span>
           </label>
-          <button>开始学习</button>
-        </form>
+          <button className={styles.start}>
+            <Play size={18} fill="currentColor" />
+            开始学习
+          </button>
+        </div>
+      </form>
+    </Desk>
+  )
+}
+
+function Backfill({ entry }: { entry: StudyBreak }) {
+  const { send } = useApp()
+  const limit = Math.floor(((entry.windowEnd ?? entry.windowStart) - entry.windowStart) / 60000)
+  return (
+    <form
+      className={styles.card}
+      onSubmit={(e) => {
+        e.preventDefault()
+        send({
+          type: 'backfillWalk',
+          breakId: entry.id,
+          seconds: Number(new FormData(e.currentTarget).get('minutes')) * 60,
+        })
+      }}
+    >
+      <h2 role="status">
+        <Check size={20} />
+        已记 1 次间歇{entry.deductSec !== null && ' · 步行 ' + entry.deductSec / 60 + ' 分钟'}
+      </h2>
+      {limit > 0 && (
+        <label>
+          实际步行分钟数
+          <input
+            name="minutes"
+            type="number"
+            min="0"
+            max={limit}
+            placeholder={'最多 ' + limit + ' 分钟'}
+            required
+          />
+        </label>
       )}
-    </Page>
+      <div className={styles.actions}>
+        {limit > 0 && <button>补时长</button>}
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => send({ type: 'undoBreak', breakId: entry.id })}
+        >
+          <Undo2 size={17} />
+          撤销间歇
+        </button>
+      </div>
+    </form>
+  )
+}
+
+type Choice = Extract<StudyCommand, { type: 'respondReminder' }>['choice']
+function Reminder({ open }: { open: () => void }) {
+  const { state, send } = useApp()
+  const reminder = currentReminder(state)
+  if (!reminder) return null
+  const respond = (choice: Choice) =>
+    send({ type: 'respondReminder', reminderId: reminder.id, choice })
+  if (reminder.state === 'deferred')
+    return (
+      <div className={styles.folded}>
+        <span>书签已夹好</span>
+        <button onClick={open}>这题做完了</button>
+      </div>
+    )
+  return (
+    <section className={styles.card} data-bookmark>
+      {reminder.hiddenAt !== undefined ? (
+        <>
+          <h2 role="status">刚才休息过吗？</h2>
+          <p>看纸质资料也算学习，离屏时间由你确认。</p>
+          <div className={styles.actions}>
+            <button onClick={() => respond('walked')}>起身走了走</button>
+            <button className="secondary" onClick={() => respond('studying')}>
+              还在学习
+            </button>
+            <button className={styles.text} onClick={() => respond('skip')}>
+              跳过
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          <h2 role="status">到休息时间啦</h2>
+          <p>抬头看看远处，回来接着做这题。</p>
+          <div className={styles.actions}>
+            <button onClick={open}>现在休息</button>
+            <button className="secondary" onClick={() => respond('defer')}>
+              做完这题
+            </button>
+            <button className={styles.text} onClick={() => respond('later')}>
+              <Clock3 size={16} />5 分钟后
+            </button>
+            <button className={styles.text} onClick={() => respond('mute')}>
+              <BellOff size={16} />
+              本次静音
+            </button>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+function Note({
+  study,
+  choosing,
+  onContinue,
+  marked,
+}: {
+  study: Session
+  choosing: boolean
+  marked: boolean
+  onContinue: () => void
+}) {
+  const { send } = useApp()
+  const launch = useLaunch()
+  const [minutes, setMinutes] = useState(3)
+  return (
+    <section className={styles.card} data-bookmark={marked}>
+      {choosing && <h2>想怎么休息？</h2>}
+      <label>
+        <span className={styles.label}>
+          <PencilLine size={18} />
+          进度便签
+        </span>
+        <input
+          value={study.note}
+          maxLength={200}
+          onChange={(e) => send({ type: 'saveNote', studyId: study.id, note: e.target.value })}
+          placeholder="回来后从哪里继续？"
+        />
+      </label>
+      {choosing && (
+        <div className={styles.presets} role="group" aria-label="短休时长">
+          {[1, 3, 5].map((n) => (
+            <button key={n} aria-pressed={minutes === n} onClick={() => setMinutes(n)}>
+              {n} 分钟
+            </button>
+          ))}
+        </div>
+      )}
+      <div className={styles.actions}>
+        <button className={choosing ? '' : 'secondary'} onClick={() => launch('break', minutes)}>
+          <Coffee size={18} />
+          离屏短休 {minutes} 分钟
+        </button>
+        <Link className="button secondary" to="/move">
+          <Footprints size={18} />
+          走一走
+        </Link>
+      </div>
+      <div className={styles.links}>
+        <Link to="/wind-down">
+          <Moon size={16} />
+          明天继续
+        </Link>
+        {choosing && (
+          <button className={styles.text} onClick={onContinue}>
+            5 分钟后再提醒
+          </button>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -68,171 +341,107 @@ export function StudySession() {
   const { state, send } = useApp()
   const now = useNow()
   const navigate = useNavigate()
-  const launch = useLaunch()
   const study = currentStudy(state)
   const reminder = currentReminder(state)
-  const [choices, setChoices] = useState(false)
-  const undo = state.runtime.pendingUndo
-  const b = state.breaks.find((v) => v.id === undo?.breakId)
+  const [openId, setOpenId] = useState<string>()
+  const entry = state.breaks.find((b) => b.id === state.runtime.pendingUndo?.breakId)
   if (!study || study.id !== id) return <Missing to="/study" />
   if (currentActivity(state))
     return (
-      <Page title={study.title}>
+      <Desk now={now}>
         <Ongoing />
-      </Page>
+      </Desk>
     )
   const seated = study.seatedSpans.at(-1)
   const running = state.runtime.activeRef?.kind === 'study'
-  const due =
-    running &&
-    reminder &&
-    now >= reminder.dueAt &&
-    reminder.state !== 'muted' &&
-    (state.windDowns[0]?.quietUntil ?? 0) <= now
-  function respond(choice: Extract<StudyCommand, { type: 'respondReminder' }>['choice']) {
-    if (reminder) send({ type: 'respondReminder', reminderId: reminder.id, choice })
-  }
+  const view = selectAvatarView(state, now)
+  const due = !!reminder && running && !view.muted && view.reminder !== 'none'
+  const choosing = due && openId === reminder.id
+  const note = (
+    <Note
+      key={study.id}
+      study={study}
+      choosing={choosing}
+      marked={choosing || !due || reminder.state === 'deferred'}
+      onContinue={() => {
+        if (reminder) send({ type: 'respondReminder', reminderId: reminder.id, choice: 'later' })
+      }}
+    />
+  )
   return (
-    <Page title="学习">
-      <TimerCard title={study.title} seconds={studySeconds(state, study, now)}>
-        <p>
-          {!running
-            ? '已暂停'
-            : due
-              ? '到了休息时间'
-              : reminder?.state === 'scheduled'
-                ? '下次提醒 ' + timeOf(reminder.dueAt)
-                : '本次已静音'}
-        </p>
-        <div className="row">
-          <button
-            onClick={() => send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })}
-          >
-            {running ? (
-              <>
-                <Pause size={17} />
-                暂停学习
-              </>
-            ) : (
-              <>
-                <Play size={17} />
-                继续学习
-              </>
-            )}
-          </button>
-          <button
-            className="secondary"
-            onClick={() => {
-              send({ type: 'endStudy', studyId: id })
-              navigate('/today')
-            }}
-          >
-            结束学习
-          </button>
-        </div>
-        {running && (
-          <button className="secondary" onClick={() => send({ type: 'toggleSeat', studyId: id })}>
-            {seated?.end === null
-              ? '本段坐着 ' + timerText(elapsed([seated], now)) + ' · 已起身'
-              : '我正坐着'}
-          </button>
-        )}
-      </TimerCard>
-      {due && (
-        <section className="panel">
-          {reminder.hiddenAt !== undefined ? (
-            <>
-              <h2>刚才休息过吗？</h2>
-              <div className="row">
-                <button onClick={() => respond('walked')}>起身走了走</button>
-                <button className="secondary" onClick={() => respond('studying')}>
-                  还在学习
-                </button>
-                <button className="secondary" onClick={() => respond('skip')}>
-                  跳过
-                </button>
-              </div>
-            </>
-          ) : reminder.state === 'deferred' && !choices ? (
-            <button onClick={() => setChoices(true)}>这题做完了</button>
+    <Desk now={now} session={study}>
+      {choosing ? note : due && <Reminder open={() => setOpenId(reminder.id)} />}
+      {entry && <Backfill key={entry.id} entry={entry} />}
+      <div className={choosing ? undefined : styles.pair}>
+        <section className={styles.card}>
+          {!running ? (
+            <h2>
+              <Pause size={18} />
+              已暂停
+            </h2>
+          ) : view.muted ? (
+            <h2>
+              <BellOff size={18} />
+              夜间静音中
+            </h2>
+          ) : reminder?.state === 'muted' ? (
+            <div className={styles.links}>
+              <span>本次已静音</span>
+              <button
+                className={styles.text}
+                onClick={() => send({ type: 'restoreReminder', studyId: id })}
+              >
+                恢复提醒
+              </button>
+            </div>
           ) : (
-            <>
-              <h2>有空时歇一会</h2>
-              <div className="row">
-                <button onClick={() => setChoices(true)}>现在休息</button>
-                <button className="secondary" onClick={() => respond('later')}>
-                  5 分钟后
-                </button>
-                <button className="secondary" onClick={() => respond('defer')}>
-                  做完这题
-                </button>
-                <button className="secondary" onClick={() => respond('mute')}>
-                  本次静音
-                </button>
-              </div>
-            </>
+            <h2>
+              <Bell size={18} />
+              {due || !reminder ? '学习计时中' : '下次提醒 ' + timeOf(reminder.dueAt)}
+            </h2>
           )}
-        </section>
-      )}
-      {b && (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault()
-            send({
-              type: 'backfillWalk',
-              breakId: b.id,
-              seconds: Number(new FormData(e.currentTarget).get('minutes')) * 60,
-            })
-          }}
-        >
-          <h2>
-            已记 1 次间歇{b.deductSec !== null ? ' · 步行 ' + b.deductSec / 60 + ' 分钟' : ''}
-          </h2>
-          <label>
-            实际步行分钟数
-            <input
-              name="minutes"
-              type="number"
-              min="0"
-              max={Math.floor(((b.windowEnd ?? now) - b.windowStart) / 60000)}
-              required
-            />
-          </label>
-          <div className="row">
-            <button>补时长</button>
+          {!running && study.note && <p className={styles.resume}>接着做 · {study.note}</p>}
+          <div className={styles.actions}>
             <button
-              type="button"
-              className="secondary"
-              onClick={() => send({ type: 'undoBreak', breakId: b.id })}
+              onClick={() => send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })}
             >
-              撤销间歇
+              {running ? (
+                <>
+                  <Pause size={17} />
+                  暂停学习
+                </>
+              ) : (
+                <>
+                  <Play size={17} />
+                  继续学习
+                </>
+              )}
+            </button>
+            <button
+              className="secondary"
+              onClick={() => {
+                send({ type: 'endStudy', studyId: id })
+                navigate('/today')
+              }}
+            >
+              <Square size={16} />
+              结束学习
             </button>
           </div>
-        </form>
-      )}
-      <section className="panel">
-        <label>
-          进度便签
-          <input
-            key={study.id}
-            maxLength={200}
-            defaultValue={study.note}
-            onBlur={(e) => send({ type: 'saveNote', studyId: id, note: e.target.value })}
-            placeholder="回来后从哪里继续？"
-          />
-        </label>
-        {choices && <h2>想怎么休息？</h2>}
-        <div className="row">
-          <button className={choices ? '' : 'secondary'} onClick={() => launch('break', 3)}>
-            离屏短休 3 分钟
-          </button>
-          <Link className="button secondary" to="/move">
-            走一走
-          </Link>
-          <Link to="/wind-down">明天继续</Link>
-        </div>
-      </section>
-    </Page>
+          {running && (
+            <button
+              className={styles.text}
+              onClick={() => send({ type: 'toggleSeat', studyId: id })}
+            >
+              <Armchair size={18} />
+              {seated?.end === null
+                ? '本段坐着 ' + timerText(elapsed([seated], now)) + ' · 已起身'
+                : '我正坐着'}
+            </button>
+          )}
+        </section>
+        {!choosing && note}
+      </div>
+    </Desk>
   )
 }
