@@ -1,0 +1,47 @@
+import type { Action } from './commands'
+import type { Snapshot } from './model'
+import { studyRule } from './rules/study'
+import { moveRule } from './rules/move'
+import { restRule } from './rules/rest'
+import { todayRule } from './rules/today'
+
+// Keep one atomic commit per command. No I/O, timers or random IDs in rules.
+export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapshot {
+  const draft = structuredClone(state)
+  draft.savedAt = stamp.now
+  switch (c.type) {
+    case 'toggleSeat':
+    case 'startStudy':
+    case 'pauseStudy':
+    case 'resumeStudy':
+    case 'endStudy':
+    case 'saveNote':
+    case 'respondReminder':
+    case 'visibility':
+    case 'backfillWalk':
+    case 'undoBreak':
+      studyRule(draft, c, stamp)
+      break
+    case 'startActivity':
+    case 'confirmActivity':
+    case 'editActivity':
+    case 'discardActivity':
+    case 'pauseActivity':
+    case 'resumeActivity':
+      moveRule(draft, c, stamp)
+      break
+    case 'closeDay':
+    case 'saveSleep':
+      restRule(draft, c, stamp)
+      break
+    case 'preferences':
+    case 'checkIn':
+      todayRule(draft, c, stamp)
+      break
+    default: {
+      const unknown: never = c
+      throw new Error('未知操作 ' + String(unknown))
+    }
+  }
+  return draft
+}

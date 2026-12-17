@@ -1,0 +1,103 @@
+import type { MoveCommand, Stamp } from '../commands'
+import type { Snapshot } from '../model'
+import { currentStudy, currentActivity } from '../selectors'
+import { closeSpan } from '../time'
+import { meta, pause, touch } from './shared'
+
+export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
+  const { now } = stamp
+  const study = currentStudy(s)
+  const active = currentActivity(s)
+  if (c.type === 'startActivity') {
+    if (active) return
+    if (s.runtime.activeRef?.kind === 'study' && study) pause(s, study, now)
+    if (study && !s.runtime.openBreakId) {
+      const b = meta(stamp, 'b')
+      s.breaks.unshift({
+        ...b,
+        studyId: study.id,
+        mode: 'pause',
+        windowStart: now,
+        windowEnd: null,
+        confirmedAt: null,
+        deductSec: null,
+      })
+      s.runtime.openBreakId = b.id
+    }
+    const a = meta(stamp, 'a')
+    s.activities.unshift({
+      ...a,
+      kind: c.kind,
+      status: 'active',
+      breakId: s.runtime.openBreakId,
+      startedAt: now,
+      endedAt: null,
+      runningSpans: [{ start: now, end: null }],
+      plannedSec: c.plannedSec,
+      actualSec: null,
+      count: null,
+      source: 'timer',
+      corrected: false,
+    })
+    s.runtime.activeRef = { kind: 'activity', id: a.id }
+    return
+  }
+  if (c.type === 'editActivity') {
+    const row = s.activities.find((a) => a.id === c.activityId && a.status === 'confirmed')
+    if (!row || !Number.isSafeInteger(c.seconds) || c.seconds < 0) return
+    const b = s.breaks.find((b) => b.id === row.breakId)
+    if (b?.mode === 'backfill') {
+      if (c.seconds * 1000 > (b.windowEnd ?? now) - b.windowStart) return
+      b.deductSec = c.seconds
+      touch(b, now)
+      if (s.runtime.pendingUndo?.activityId === row.id) delete s.runtime.pendingUndo
+    }
+    row.actualSec = c.seconds
+    row.corrected = true
+    touch(row, now)
+    return
+  }
+  if (!active || active.id !== c.activityId) return
+  const b = s.breaks.find((v) => v.id === active.breakId)
+  switch (c.type) {
+    case 'pauseActivity':
+      if (active.status !== 'active') return
+      closeSpan(active.runningSpans, now)
+      active.status = 'paused'
+      break
+    case 'resumeActivity':
+      if (active.status !== 'paused') return
+      active.runningSpans.push({ start: now, end: null })
+      active.status = 'active'
+      break
+    case 'discardActivity':
+      s.activities = s.activities.filter((a) => a.id !== active.id)
+      if (b && b.confirmedAt === null) {
+        s.breaks = s.breaks.filter((v) => v.id !== b.id)
+        delete s.runtime.openBreakId
+      }
+      delete s.runtime.activeRef
+      return
+    case 'confirmActivity':
+      if (
+        !Number.isSafeInteger(c.seconds) ||
+        c.seconds < 0 ||
+        (c.count !== null && (!Number.isSafeInteger(c.count) || c.count < 0))
+      )
+        return
+      closeSpan(active.runningSpans, now)
+      active.endedAt = now
+      active.status = 'confirmed'
+      active.actualSec = c.seconds
+      active.count = c.count
+      active.source = c.source
+      active.corrected = c.corrected
+      if (b) {
+        b.confirmedAt ??= now
+        touch(b, now)
+      }
+      delete s.runtime.activeRef
+      break
+  }
+  touch(active, now)
+}

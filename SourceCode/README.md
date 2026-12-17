@@ -1,0 +1,88 @@
+# 校园健康管家 · 四人协作开发指南
+
+这里是 [v0.3 开发基线](../校园全天候健康管家-开发基线-v0.3.md) 的前端工程。目标是让四个模块能独立编写、共用记录并一起回归测试。当前包含可操作的基础流程，[完整功能清单](../校园全天候健康管家-功能清单-v0.3.md) 中还有未实现的交互。
+
+## 第一次启动
+
+在仓库根目录打开终端。开发环境采用 Node.js 24.14.0、npm 11.9.0，Windows PowerShell 遇到执行策略限制时可使用 `npm.cmd`。
+
+```sh
+cd SourceCode
+npm ci
+npm run dev
+```
+
+按终端显示的地址打开首页，默认是 `http://localhost:5173/#/today`。在同一个浏览器、同一地址、单个标签页中使用。更换域名、端口或浏览器会切换到独立的存储空间。测试时使用虚构任务名和作息。测试结束后可在「设置 → 清空本机记录」重置本应用。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 启动 Vite，修改文件后自动更新 |
+| `npm run lint` / `npm run typecheck` | 检查导入边界、Hooks 和 TypeScript 严格类型 |
+| `npm test` / `npm run test:watch` | 运行 Vitest 规则与 React 组件测试，或监听修改 |
+| `npm run check` | 依次检查 ESLint、单元与组件测试、类型和生产构建 |
+| `npm run test:e2e` | Playwright 启动独立测试服务并跑桌面、手机视口。预留本机 5183 端口 |
+| `npm run build` / `npm run preview` | 生成 `dist/` 并本地预览。生产路径为 `/hci-course-project/`，不直接双击 HTML |
+| `npm run format` | 格式化源代码和测试。小改动可仅对自己修改的文件执行 `npx prettier --write 文件名` |
+
+Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用它。其他环境首次运行先执行 `npx playwright install chromium`，或用环境变量 `PW_CHANNEL=chrome` 选择已安装的 Chrome。CI 配置见 [frontend.yml](../.github/workflows/frontend.yml)，会检查涉及前端代码的合并请求及 main 更新，不执行发布。
+
+当前锁文件对应 React / React DOM 19.3.1、React Router DOM 7.18.8、TypeScript 5.9.3、Vite 7.3.8、Zod 4.6.7、Vitest 4.1.12、Playwright 1.66.0。依赖变化以 `package-lock.json` 为准，更新依赖时同时提交清单和锁文件。图表与姿态识别库等到相应功能开始时再安装。
+
+## 并行开发入口
+
+沿用基线中的建议分工。每人从自己的 `features` 目录和同名规则文件开始。新组件、局部 CSS Modules 和模块测试放在各自目录，减少对公共文件的同时修改。
+
+| 负责人 | 页面与路由 | 业务规则 | 可以接着做的第一件事 |
+| --- | --- | --- | --- |
+| 索南尖措 | [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈以及 H03 前后感受回顾 |
+| 要一凡 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
+| 杨宇航 | [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
+| 王蓉 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
+
+`#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更和相邻模块负责人一起核对。
+
+## 公共模块的用法
+
+1. [model.ts](./src/domain/model.ts) 定义记录与快照校验。ID 是字符串，时间点用 Unix 毫秒，时长用整数秒，未知值用 `null`。本地日期通过 [time.ts](./src/domain/time.ts) 按上海时区换算。
+2. 页面用 [useApp](./src/app/state.tsx) 读取 `state` 并发送 [Command](./src/domain/commands.ts)。`send` 生成时间戳和操作 ID。[reducer](./src/domain/reducer.ts) 复制状态，分派给对应纯规则。规则只改当前草稿，不读取系统时间、路由或存储。
+3. [selectors](./src/domain/selectors/index.ts) 提供 `currentStudy`、`currentActivity`、`currentReminder`、`studySeconds` 和 `dailySummary`。同一次运动只保存一次，首页汇总从记录计算。用 `useNow()` 刷新计时显示，避免每秒派发写盘操作。
+4. [公共组件](./src/ui/common.tsx) 提供页面标题、跳转卡、计时卡、确认框、进行中活动入口和记录失效提示。优先复用 [主题变量](./src/ui/base.css)。
+5. [本机存储](./src/adapters/storage.ts) 只读写 `campus-health.snapshot`。初始化失败时暂停写入，避免覆盖原始数据。变更结构前添加旧快照样例和迁移逻辑，再更新 `schemaVersion`。当前只支持版本 1。
+
+例如，在组件内显示当日间歇次数并主动填写感受。
+
+```tsx
+import { useApp, useNow } from '../../app/state'
+import { dailySummary } from '../../domain/selectors'
+
+export function Example() {
+  const { state, send } = useApp()
+  const today = dailySummary(state, useNow())
+  return (
+    <button onClick={() => send({ type: 'checkIn', answer: '眼睛累' })}>
+      今天已休息 {today.breakCount} 次，记录眼睛疲劳
+    </button>
+  )
+}
+```
+
+### 三个后续扩展
+
+[接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。基础版不请求摄像头和定位权限。
+
+- **AvatarPort** 默认关闭。启用时由 `AvatarSlot` 传入只读视图。新增分身时实现挂载、更新和释放，不允许分身改写活动。
+- **ContextPort** 默认不提供推测。当前地点由用户手选，保存在会话内。后续通过 `read` 提供有来源和有效期的候选信息，手动更正优先。
+- **CounterPort** 当前由手动次数输入驱动，提交前可以更正。接入体感时将采样生命周期从结算表单移到主动授权的运动阶段，使用累计值并区分来源。离开页面或切后台要停止设备。
+
+## 第一条联调路径
+
+1. 学习页输入虚构任务，开始后在进度便签填写「核对图 3」，点「走一走」。
+2. 在运动页开始步行，结束后将测试时长改为 360 秒，填 3 次，保存。返回学习页时任务暂停，主动点击继续。刷新后便签仍保留。
+3. 打开「今天」核对间歇 1 次、运动 6 分钟。通过「返回学习 → 明天继续」收尾，再从首页续接上次任务。
+4. 跨提醒点的场景无需真实等待 52 分钟。[固定时钟样例](./tests/fixtures/scenario.ts) 中的 `libraryReturn()` 会创建 14:47 离开、14:52 回来的状态。[组件测试](./tests/unit/app.test.tsx) 演示怎样注入并执行补记和撤销。
+
+新增功能至少写一条可复现测试。公共规则参考 [records.test.ts](./tests/unit/records.test.ts)，真实浏览器路径参考 [campus.spec.ts](./tests/e2e/campus.spec.ts)。工程回归测试不能替代课程要求的真实用户评估。
+
+## 合并约定
+
+从最新主分支新建短分支，如 `codex/study-return`。提交前运行 `npm run check`，涉及跨页流程时再运行 `npm run test:e2e`。合并请求写明功能编号、复现步骤、测试结果和涉及的公共字段。对外仓库只使用虚构数据，不提交真实用户的访谈、签名、健康记录、浏览器快照或密钥。

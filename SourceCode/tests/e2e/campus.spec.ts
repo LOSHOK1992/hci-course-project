@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/#/today')
+})
+test('学习、活动、暂停恢复和本机记录', async ({ page }) => {
+  await page.getByText('专注学习').click()
+  await page.getByLabel('学习任务').fill('人机交互')
+  await page.getByRole('button', { name: '开始学习' }).click()
+  await page.getByLabel('进度便签').fill('核对图 3')
+  await page.getByText('走一走').click()
+  await page.getByText('开始运动').click()
+  await page.getByText('结束运动').click()
+  await page.getByLabel('实际时长').fill('360')
+  await page.getByLabel('动作次数').fill('3')
+  await page.getByText('保存记录').click()
+  await page.getByText('继续学习').click()
+  await page.reload()
+  await expect(page.getByLabel('进度便签')).toHaveValue('核对图 3')
+  await page.getByText('明天继续').click()
+  await page.getByText('结束今天').click()
+  await expect(page.getByText('00:06:00')).toBeVisible()
+  await page.getByText('继续上次任务').click()
+  await expect(page.getByLabel('进度便签')).toHaveValue('核对图 3')
+})
+test('四个入口和首页无横向溢出', async ({ page }) => {
+  for (const name of ['今天', '学习', '运动', '休息']) {
+    await page.getByRole('navigation').getByText(name, { exact: true }).click()
+    await expect(page.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+test('午休和跨午夜睡眠独立保存', async ({ page }) => {
+  await page.getByText('休息一下').click()
+  await page.getByText('开始午休').click()
+  await page.getByText('结束休息').click()
+  await page.getByLabel('实际时长').fill('1500')
+  await page.getByText('保存记录').click()
+  await page.getByText('补记睡眠').click()
+  await page.getByLabel('入睡时间').fill('2026-12-17T23:50')
+  await page.getByLabel('醒来时间').fill('2026-12-18T07:10')
+  await expect(page.getByText(/7 小时 20 分钟/)).toBeVisible()
+  await page.getByText('保存作息').click()
+  await expect(page.getByText('00:25:00')).toBeVisible()
+})

@@ -1,0 +1,39 @@
+import type { Activity, Preferences } from './model'
+
+export type StudyCommand =
+  | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
+  | { type: 'toggleSeat' | 'pauseStudy' | 'resumeStudy' | 'endStudy'; studyId: string }
+  | { type: 'saveNote'; studyId: string; note: string }
+  | {
+      type: 'respondReminder'
+      reminderId: string
+      choice: 'later' | 'defer' | 'mute' | 'walked' | 'studying' | 'skip'
+    }
+  | { type: 'backfillWalk'; breakId: string; seconds: number }
+  | { type: 'undoBreak'; breakId: string }
+  | { type: 'visibility'; hidden: boolean }
+
+export type MoveCommand =
+  | { type: 'startActivity'; kind: Activity['kind']; plannedSec: number | null }
+  | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
+  | {
+      type: 'confirmActivity'
+      activityId: string
+      seconds: number
+      count: number | null
+      source: Activity['source']
+      corrected: boolean
+    }
+  | { type: 'editActivity'; activityId: string; seconds: number }
+
+export type RestCommand =
+  | { type: 'closeDay'; note: string; quietUntil: number }
+  | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
+
+export type TodayCommand =
+  | { type: 'preferences'; patch: Partial<Preferences> }
+  | { type: 'checkIn'; answer: string; activityId?: string }
+
+export type Command = StudyCommand | MoveCommand | RestCommand | TodayCommand
+export type Stamp = { now: number; id: string }
+export type Action = { command: Command; stamp: Stamp }

@@ -1,0 +1,148 @@
+import { z } from 'zod'
+
+const instant = z.number().int().nonnegative().max(8640000000000000)
+const seconds = z.number().int().nonnegative()
+const id = z.string().min(1)
+const entity = z.object({
+  id,
+  createdAt: instant,
+  updatedAt: instant,
+  revision: z.number().int().positive(),
+})
+const span = z
+  .object({ start: instant, end: instant.nullable() })
+  .refine((s) => s.end === null || s.end >= s.start)
+const study = entity.extend({
+  title: z.string(),
+  note: z.string(),
+  startedAt: instant,
+  endedAt: instant.nullable(),
+  previousId: id.optional(),
+  runningSpans: z.array(span),
+  seatedSpans: z.array(span),
+})
+const reminder = entity.extend({
+  studyId: id,
+  dueAt: instant,
+  state: z.enum(['scheduled', 'deferred', 'muted', 'handled']),
+  hiddenAt: instant.optional(),
+  handledAt: instant.optional(),
+  nextDueAt: instant.optional(),
+})
+const interval = entity.extend({
+  studyId: id,
+  reminderId: id.optional(),
+  mode: z.enum(['pause', 'backfill']),
+  windowStart: instant,
+  windowEnd: instant.nullable(),
+  confirmedAt: instant.nullable(),
+  deductSec: seconds.nullable(),
+})
+const activity = entity.extend({
+  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap']),
+  breakId: id.optional(),
+  status: z.enum(['active', 'paused', 'confirmed']),
+  startedAt: instant.nullable(),
+  endedAt: instant.nullable(),
+  runningSpans: z.array(span),
+  plannedSec: seconds.nullable(),
+  actualSec: seconds.nullable(),
+  count: seconds.nullable(),
+  source: z.enum(['manual', 'timer', 'pose']),
+  corrected: z.boolean(),
+})
+const windDown = entity.extend({
+  studyId: id.optional(),
+  note: z.string(),
+  closedAt: instant,
+  quietUntil: instant,
+  undoneAt: instant.optional(),
+})
+const sleep = entity
+  .extend({ asleepAt: instant, awakeAt: instant, status: z.literal('confirmed') })
+  .refine((s) => s.awakeAt > s.asleepAt)
+const checkIn = entity.extend({
+  activityId: id.optional(),
+  sleepId: id.optional(),
+  phase: z.enum(['before', 'after', 'daily']),
+  tags: z.array(z.string()),
+  answer: z.string().nullable(),
+  recordedAt: instant,
+})
+export const places = ['library', 'classroom', 'dorm', 'outdoor'] as const
+export const snapshotSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    savedAt: instant,
+    studies: z.array(study),
+    reminders: z.array(reminder),
+    breaks: z.array(interval),
+    activities: z.array(activity),
+    windDowns: z.array(windDown),
+    sleep: z.array(sleep),
+    checkIns: z.array(checkIn),
+    preferences: z.object({
+      intervalSec: seconds.min(60),
+      quietPlaces: z.array(z.enum(places)),
+      closeTime: z.string().optional(),
+      reducedMotion: z.boolean(),
+      showAvatar: z.boolean(),
+    }),
+    runtime: z.object({
+      activeRef: z.object({ kind: z.enum(['study', 'activity']), id }).optional(),
+      suspendedStudyId: id.optional(),
+      openBreakId: id.optional(),
+      lastHiddenAt: instant.optional(),
+      pendingUndo: z
+        .object({ breakId: id, activityId: id, prior: reminder, activityRevision: z.number() })
+        .optional(),
+    }),
+  })
+  .superRefine((s, ctx) => {
+    const active = s.runtime.activeRef
+    const exists = (key: string) => s.studies.some((item) => item.id === key)
+    if (
+      (active &&
+        (active.kind === 'study'
+          ? !exists(active.id)
+          : !s.activities.some((a) => a.id === active.id && a.status !== 'confirmed'))) ||
+      (s.runtime.suspendedStudyId && !exists(s.runtime.suspendedStudyId)) ||
+      s.reminders.some((r) => !exists(r.studyId)) ||
+      s.breaks.some((b) => !exists(b.studyId)) ||
+      s.activities.some((a) => a.breakId && !s.breaks.some((b) => b.id === a.breakId))
+    ) {
+      ctx.addIssue({ code: 'custom', message: '记录关联不完整' })
+    }
+  })
+export type Snapshot = z.infer<typeof snapshotSchema>
+export type StudySession = z.infer<typeof study>
+export type Reminder = z.infer<typeof reminder>
+export type StudyBreak = z.infer<typeof interval>
+export type Activity = z.infer<typeof activity>
+export type SleepRecord = z.infer<typeof sleep>
+export type WindDown = z.infer<typeof windDown>
+export type CheckIn = z.infer<typeof checkIn>
+export type Span = z.infer<typeof span>
+export type Place = (typeof places)[number]
+export type Preferences = Snapshot['preferences']
+
+export function initialState(): Snapshot {
+  return {
+    schemaVersion: 1,
+    savedAt: 0,
+    studies: [],
+    reminders: [],
+    breaks: [],
+    activities: [],
+    windDowns: [],
+    sleep: [],
+    checkIns: [],
+    runtime: {},
+    preferences: {
+      intervalSec: 3000,
+      quietPlaces: ['library'],
+      reducedMotion: false,
+      showAvatar: false,
+    },
+  }
+}

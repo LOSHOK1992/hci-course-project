@@ -1,0 +1,268 @@
+:root {
+  font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --ink: #1b3933;
+  --muted: #627771;
+  --primary: #147b62;
+  --line: #e0e9e4;
+  --radius: 18px;
+  color: var(--ink);
+  background: #f6f9f7;
+  font-size: 16px;
+  line-height: 1.55;
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 29px;
+  letter-spacing: 0.5px;
+}
+h2 {
+  font-size: 19px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header,
+.notice,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header,
+.notice {
+  justify-content: space-between;
+}
+p,
+small {
+  color: var(--muted);
+  font-size: 14px;
+}
+p {
+  line-height: 1.8;
+}
+a {
+  text-decoration: none;
+  color: var(--primary);
+  font-size: 15px;
+}
+a,
+button,
+input {
+  touch-action: manipulation;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  cursor: pointer;
+  border: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 11px 20px;
+  min-height: 44px;
+  transition: background 0.16s;
+}
+button:hover,
+.button:hover {
+  background: #0b644e;
+}
+.secondary {
+  background: #ebf5f0;
+  color: #16634e;
+}
+.secondary:hover {
+  background: #dbede5;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+:focus-visible {
+  outline: 3px solid #cf8b29;
+  outline-offset: 3px;
+}
+.panel,
+dialog,
+.jump {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+dialog {
+  width: min(440px, 95%);
+  color: inherit;
+}
+dialog p {
+  margin: 16px 0;
+}
+dialog::backdrop {
+  background: #13362e66;
+}
+.panel {
+  display: grid;
+  gap: 20px;
+  overflow-wrap: anywhere;
+  justify-items: start;
+}
+.panel > *:not(button) {
+  min-width: 0;
+  width: 100%;
+}
+.panel h2 {
+  font-size: 20px;
+}
+label {
+  display: grid;
+  gap: 8px;
+  font-weight: 550;
+  font-size: 15px;
+  color: #304942;
+}
+input {
+  border: 1px solid #cfdcd5;
+  border-radius: 10px;
+  min-width: 0;
+  width: 100%;
+  padding: 12px;
+  background: #fcfefc;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+}
+input[type='checkbox'] {
+  accent-color: var(--primary);
+  height: 19px;
+  width: 19px;
+}
+.timer {
+  text-align: center;
+  background: linear-gradient(120deg, #e0f5ea, #fff9eb);
+  padding: 38px 18px;
+  gap: 12px;
+}
+.timer h2,
+.timer .row {
+  justify-content: center;
+}
+.timer strong {
+  font-size: clamp(42px, 7vw, 80px);
+  line-height: 1.35;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.notice,
+[role='alert'] {
+  border-radius: 14px;
+  background: #e3f4ed;
+  padding: 16px 20px;
+  color: #165b4a;
+  overflow-wrap: anywhere;
+}
+[role='alert'] {
+  background: #fff3d6;
+  position: relative;
+  z-index: 6;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(218px, 100%), 1fr));
+  gap: 16px;
+}
+.jump {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  padding: 20px 18px;
+  transition: border-color 0.2s;
+}
+.jump:hover {
+  border-color: #67b59e;
+}
+.jump > svg {
+  margin-left: auto;
+  color: var(--muted);
+  flex: none;
+}
+.jump b {
+  font-size: 16px;
+}
+.jump small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 15px;
+}
+.mint {
+  background: #ddf4e9;
+  color: #157b5c;
+}
+.peach {
+  background: #ffefdc;
+  color: #be601e;
+}
+.lavender {
+  background: #eceafd;
+  color: #6b5fb7;
+}
+[data-reduced='true'] * {
+  transition: none !important;
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+@media (max-width: 550px) {
+  h1 {
+    font-size: 24px;
+  }
+  h2 {
+    font-size: 17px;
+  }
+  .panel {
+    padding: 18px;
+  }
+  .grid {
+    gap: 10px;
+  }
+  .jump {
+    padding: 14px;
+  }
+  .timer {
+    padding: 32px 16px;
+  }
+  .timer .row {
+    gap: 8px;
+  }
+}

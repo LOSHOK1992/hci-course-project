@@ -1,0 +1,134 @@
+.shell {
+  --rail: 222px;
+  min-height: 100dvh;
+}
+.sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  background: #fff;
+  border-right: 1px solid var(--line);
+  padding: 36px 20px;
+}
+.logo,
+.logo span,
+.sidebar nav a,
+.local {
+  display: flex;
+  align-items: center;
+}
+.logo {
+  font-weight: 750;
+  gap: 10px;
+  font-size: 19px;
+  letter-spacing: 0.5px;
+  color: var(--ink);
+  padding-left: 6px;
+}
+.logo span {
+  width: 39px;
+  height: 39px;
+  justify-content: center;
+  border-radius: 14px;
+  color: white;
+  background: var(--primary);
+}
+.sidebar nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 9px;
+}
+.sidebar nav a {
+  padding: 15px 22px;
+  gap: 16px;
+  border-radius: 13px;
+  color: #526661;
+  font-weight: 550;
+}
+.sidebar nav a:hover {
+  background: #f1f7f4;
+}
+.sidebar nav a:global(.active) {
+  color: var(--primary);
+  background: #e3f4ed;
+  font-weight: 700;
+}
+.sidebar nav a:last-child {
+  margin-top: auto;
+}
+.local {
+  color: var(--muted);
+  font-size: 13px;
+  gap: 7px;
+  padding: 0 8px;
+}
+.content {
+  width: min(calc(100% - var(--rail)), 1180px);
+  position: relative;
+  left: var(--rail);
+  padding: 36px clamp(28px, 4.4vw, 70px) 70px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+@media (min-width: 1402px) {
+  .content {
+    margin-left: calc((100vw - 1180px - var(--rail)) / 2);
+  }
+}
+.content > h2 {
+  margin-top: 10px;
+}
+.mobileSettings {
+  display: none;
+}
+@media (max-width: 900px) {
+  .shell {
+    --rail: 0px;
+  }
+  .sidebar {
+    z-index: 5;
+    inset: auto 0 0;
+    width: auto;
+    padding: 7px 8px calc(8px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .logo,
+  .local,
+  .sidebar nav a:last-child {
+    display: none;
+  }
+  .sidebar nav {
+    flex-direction: row;
+    gap: 0;
+  }
+  .sidebar nav a {
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  .sidebar nav a:global(.active) {
+    background: transparent;
+  }
+  .content {
+    padding: 22px 18px calc(106px + env(safe-area-inset-bottom));
+    gap: 15px;
+  }
+  .mobileSettings {
+    display: flex;
+    position: absolute;
+    top: 29px;
+    right: 20px;
+    color: var(--muted);
+  }
+  .content header {
+    padding-right: 36px;
+  }
+}
