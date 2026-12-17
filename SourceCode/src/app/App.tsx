@@ -20,6 +20,8 @@ const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ defaul
 const Stretch = lazy(() =>
   import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
 )
+const Review = lazy(() => import('../features/move/Review'))
+const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
 const defaults = createServices()
 const entries = [
   ['/today', '今天', LayoutGrid],
@@ -115,6 +117,22 @@ export default function App({ services = defaults }) {
               />
               <Route path="/study/:id" element={<StudySession />} />
               <Route path="/move" element={<Move />} />
+              <Route
+                path="/move/review"
+                element={
+                  <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                    <Review />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/move/routes"
+                element={
+                  <Suspense fallback={<p role="status">正在打开校园路线…</p>}>
+                    <RoutesPage />
+                  </Suspense>
+                }
+              />
               <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />
               <Route path="/break/:id" element={<ActivityPage key="break" mode="break" />} />
               <Route path="/nap/:id" element={<ActivityPage key="nap" mode="nap" />} />

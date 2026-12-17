@@ -98,7 +98,9 @@ for (const [module, start, end, kind] of [
     await expect(card).toContainText('14:01')
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await nav.getByText(module, { exact: true }).click()
-    await page.getByRole('link', { name: new RegExp(kind) }).click()
+    await page
+      .getByRole('link', { name: module === '运动' ? /\d{2}:\d{2} · 步行/ : new RegExp(kind) })
+      .click()
     await expect(card).toContainText('身体疲惫')
     await card.getByLabel('修改结束后感受').click()
     await card.getByText('没变化').click()

@@ -1,6 +1,17 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronRight, Clock3, History, Play, RefreshCw, Timer, Undo2 } from 'lucide-react'
+import {
+  ChartColumn,
+  MapPinned,
+  Check,
+  ChevronRight,
+  Clock3,
+  History,
+  Play,
+  RefreshCw,
+  Timer,
+  Undo2,
+} from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import {
   currentActivity,
@@ -17,6 +28,7 @@ import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
 import { ConfirmButton, labels, Ongoing, placeNames } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { WeeklyGoal } from './WeeklyGoal'
+import explore from './Explore.module.css'
 import { Lake } from './Lake'
 import styles from './Move.module.css'
 import { SportIcon } from './SportIcon'
@@ -446,6 +458,24 @@ export function Move() {
         <Ongoing />
       ) : (
         <>
+          {!log && (
+            <div className={explore.paths}>
+              <Link to="/move/routes" state={origin}>
+                <MapPinned size={22} />
+                <span>
+                  <b>校园步行</b>
+                  <small>按时间选路线</small>
+                </span>
+              </Link>
+              <Link to="/move/review">
+                <ChartColumn size={22} />
+                <span>
+                  <b>运动回顾</b>
+                  <small>查看周月记录</small>
+                </span>
+              </Link>
+            </div>
+          )}
           {log ? (
             <WalkForm now={now} back={() => setLog(false)} />
           ) : (

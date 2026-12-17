@@ -40,7 +40,21 @@ const interval = entity.extend({
   deductSec: seconds.nullable(),
 })
 export const places = ['library', 'classroom', 'dorm', 'outdoor'] as const
+const landmark = z.string().trim().min(1).max(16)
+export const campusRoute = z.object({
+  stops: z
+    .array(landmark)
+    .min(2)
+    .max(5)
+    .refine((stops) => new Set(stops).size === stops.length),
+  minutes: z.number().int().min(1).max(90),
+  checkedOn: z.iso.date().nullable(),
+})
+export type CampusRoute = z.infer<typeof campusRoute>
+const walkPlan = campusRoute.extend({ roundTrip: z.boolean(), turnSec: seconds.optional() })
+export type WalkPlan = z.infer<typeof walkPlan>
 const activity = entity.extend({
+  route: walkPlan.optional(),
   name: z.string().max(60).optional(),
   deadline: instant.optional(),
   chime: z.boolean().optional(),
@@ -116,6 +130,7 @@ export const snapshotSchema = z
     reminders: z.array(reminder),
     breaks: z.array(interval),
     activities: z.array(activity),
+    routes: z.array(campusRoute.extend({ id, checkedOn: z.iso.date() })).default([]),
     windDowns: z.array(windDown),
     sleep: z.array(sleep),
     mornings: z.array(morning).default([]),
@@ -191,6 +206,7 @@ export function initialState(): Snapshot {
     reminders: [],
     breaks: [],
     activities: [],
+    routes: [],
     windDowns: [],
     sleep: [],
     mornings: [],

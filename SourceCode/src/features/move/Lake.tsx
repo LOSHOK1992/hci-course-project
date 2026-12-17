@@ -55,20 +55,23 @@ export function MoveProgress({
   review?: boolean
 }) {
   const goal = activity.plannedSec
+  const turn = activity.route?.turnSec
   if (!goal) return <p>已计时 {timerText(seconds)}</p>
   return (
     <div className={styles.progress}>
       <div className={styles.line}>
         <b>
           <Flag size={18} />
-          计划 {goal / 60} 分钟
+          {turn === undefined ? '计划' : '原计划'} {goal / 60} 分钟
         </b>
         <span role={seconds >= goal && !review ? 'status' : undefined}>
           {review
             ? '计时 ' + timerText(seconds)
-            : seconds >= goal
-              ? '已达计划，可继续运动'
-              : '还剩 ' + timerText(goal - seconds)}
+            : turn !== undefined
+              ? '折返后已走 ' + timerText(seconds - turn)
+              : seconds >= goal
+                ? '已达计划，可继续运动'
+                : '还剩 ' + timerText(goal - seconds)}
         </span>
       </div>
       <progress aria-label="运动进度" max={goal} value={Math.min(seconds, goal)} />

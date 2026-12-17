@@ -1,9 +1,9 @@
 import { saveFatigue } from './fatigue'
 import { startOfWeek, goalsAt, dayMs } from '../selectors/progress'
 import type { MoveCommand, Stamp } from '../commands'
-import type { Snapshot } from '../model'
+import { campusRoute, type Snapshot } from '../model'
 import { currentStudy, currentActivity, durationInfo, mergeWalk, walkIssue } from '../selectors'
-import { closeSpan, elapsed, elapsedMs } from '../time'
+import { dayKey, closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 import { clearSwitch, todayRule } from './today'
 
@@ -28,6 +28,22 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const { now } = stamp
   const study = currentStudy(s)
   const active = currentActivity(s)
+  if (c.type === 'saveRoute') {
+    const parsed = campusRoute.safeParse(c.route)
+    if (!parsed.success || !parsed.data.checkedOn || parsed.data.checkedOn > dayKey(now)) return
+    s.routes.unshift({ ...parsed.data, id: 'route-' + stamp.id, checkedOn: parsed.data.checkedOn })
+    return
+  }
+  if (c.type === 'removeRoute') {
+    s.routes = s.routes.filter((r) => r.id !== c.id)
+    return
+  }
+  if (c.type === 'turnBack') {
+    if (!active?.route || active.id !== c.activityId || active.route.turnSec !== undefined) return
+    active.route.turnSec = elapsed(active.runningSpans, now)
+    touch(active, now)
+    return
+  }
   if (c.type === 'setGoal' || c.type === 'pauseGoal' || c.type === 'cancelNextGoal') {
     const goals = goalsAt(s, now)
     if (c.type === 'setGoal') {
@@ -148,6 +164,14 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   if (c.type === 'startActivity') {
     if (active) return
     if (
+      c.route &&
+      (c.kind !== 'walk' ||
+        !campusRoute.safeParse(c.route).success ||
+        c.route.turnSec !== undefined ||
+        c.plannedSec !== c.route.minutes * (c.route.roundTrip ? 120 : 60))
+    )
+      return
+    if (
       c.deadline !== undefined &&
       (!Number.isSafeInteger(c.deadline) ||
         c.kind !== 'nap' ||
@@ -161,6 +185,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     s.activities.unshift({
       ...a,
       kind: c.kind,
+      route: c.route ? structuredClone(c.route) : undefined,
       name: c.name?.trim().slice(0, 60) || undefined,
       chime: c.chime,
       deadline: c.deadline,

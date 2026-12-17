@@ -14,12 +14,15 @@ export function goalsAt(s: Snapshot, now: number) {
     ? { current: goals.next, paused: goals.paused }
     : goals
 }
-export function weeklyMovement(s: Snapshot, now: number) {
-  const start = startOfWeek(now)
-  const rows = s.activities.filter((a) => {
+export function movementBetween(s: Snapshot, start: number, now: number) {
+  return s.activities.filter((a) => {
     const at = a.endedAt ?? a.createdAt
     return a.status === 'confirmed' && isMove(a) && at >= start && at <= now
   })
+}
+export function weeklyMovement(s: Snapshot, now: number) {
+  const start = startOfWeek(now)
+  const rows = movementBetween(s, start, now)
   return {
     start,
     rows,

@@ -1,5 +1,7 @@
 import type {
   Suggestion,
+  CampusRoute,
+  WalkPlan,
   FatigueLabel,
   Goal,
   Activity,
@@ -31,6 +33,9 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
+  | { type: 'saveRoute'; route: CampusRoute }
+  | { type: 'removeRoute'; id: string }
+  | { type: 'turnBack'; activityId: string }
   | {
       type: 'confirmStretch'
       studyId?: string
@@ -53,6 +58,7 @@ export type MoveCommand =
   | {
       type: 'startActivity'
       kind: TimedKind
+      route?: WalkPlan
       suggestionId?: string
       plannedSec: number | null
       place?: Place

@@ -30,6 +30,9 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'undoBreak':
       studyRule(draft, c, stamp)
       break
+    case 'saveRoute':
+    case 'removeRoute':
+    case 'turnBack':
     case 'setGoal':
     case 'pauseGoal':
     case 'cancelNextGoal':

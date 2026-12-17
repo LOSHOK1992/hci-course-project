@@ -400,6 +400,10 @@ function Note({
         </Link>
       </div>
       <div className={styles.links}>
+        <Link to="/move/routes" state={{ before }}>
+          <Footprints size={16} />
+          校园步行
+        </Link>
         <Link to="/wind-down">
           <Moon size={16} />
           明天继续

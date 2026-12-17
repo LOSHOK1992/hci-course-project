@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Pause, Play, Square } from 'lucide-react'
+import { routeLabel } from '../../domain/selectors/routes'
 import { Lake, MoveProgress } from './Lake'
 import styles from './Move.module.css'
 import { useApp, useNow } from '../../app/state'
@@ -247,7 +248,39 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   if (moving)
     return (
       <Lake now={now} activity={activity} seconds={seconds}>
-        {activity.name && <p className={styles.note}>{activity.name}</p>}
+        {activity.route ? (
+          <section className={styles.card} aria-label="校园步行进度">
+            <div>
+              <h2>{activity.route.checkedOn ? '校园步行' : '校园步行 · 内部演示'}</h2>
+              <p>
+                原计划 · {routeLabel(activity.route)}
+                {activity.route.roundTrip ? ' · 原路返回' : ''}
+              </p>
+              {activity.route.turnSec !== undefined ? (
+                <p role="status">
+                  已于计时 {timerText(activity.route.turnSec)} 折返，沿原路回到
+                  {activity.route.stops[0]}。
+                </p>
+              ) : (
+                activity.route.roundTrip && (
+                  <p role="status">
+                    {seconds >= activity.route.minutes * 60
+                      ? '已到预计折返时间，可原路返回。'
+                      : '距预计折返还有 ' + timerText(activity.route.minutes * 60 - seconds)}
+                  </p>
+                )
+              )}
+            </div>
+            {!settle && activity.route.turnSec === undefined && (
+              <button onClick={() => send({ type: 'turnBack', activityId: activity.id })}>
+                现在折返
+              </button>
+            )}
+            {settle && <p>预计 {activity.plannedSec! / 60} 分钟，仅按下方确认的实际时长统计。</p>}
+          </section>
+        ) : (
+          activity.name && <p className={styles.note}>{activity.name}</p>
+        )}
         {review || (
           <section className={styles.card}>
             <MoveProgress activity={activity} seconds={seconds} />

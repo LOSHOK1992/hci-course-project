@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './Today.module.css'
 import { useApp } from '../../app/state'
-import { dayKey, timeOf } from '../../domain/time'
+import { dayKey, timeOf, timerText } from '../../domain/time'
 import { DeleteRecord, activitySource, useRecordReturn } from '../../ui/RecordActions'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
 import { ActivityFeedback, SwitchNote } from '../../ui/Feedback'
@@ -53,6 +53,16 @@ export function Records() {
           {dayKey(a.endedAt ?? b?.windowEnd ?? a.createdAt)}{' '}
           {timeOf(a.endedAt ?? b?.windowEnd ?? a.createdAt)} · {activitySource(a)}
         </p>
+        {a.route && (
+          <p>
+            校园步行 ·{' '}
+            {a.route.checkedOn ? '核对日期 ' + a.route.checkedOn : '内部演示，未实走核对'}
+            <br />
+            原计划 · {a.route.stops.join(' → ')}
+            {a.route.roundTrip ? ' · 原路返回' : ''} · 预计 {a.plannedSec! / 60} 分钟
+            {a.route.turnSec !== undefined && ' · 折返时已计时 ' + timerText(a.route.turnSec)}
+          </p>
+        )}
         {study && <p>关联学习 · {study.title}</p>}
         {isMove(a) ? (
           <>
@@ -85,7 +95,9 @@ export function Records() {
         <button>保存更正</button>
       </form>
       <DeleteRecord record={a} />
-      {origin?.panel === 'rhythm' ? (
+      {origin?.panel === 'movementReview' ? (
+        <Link to={'/move/review' + origin.search}>返回运动回顾</Link>
+      ) : origin?.panel === 'rhythm' ? (
         <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
       ) : origin?.panel === 'trends' ? (
         <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
