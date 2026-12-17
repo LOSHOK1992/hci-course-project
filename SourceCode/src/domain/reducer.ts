@@ -23,6 +23,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'undoBreak':
       studyRule(draft, c, stamp)
       break
+    case 'logWalk':
     case 'startActivity':
     case 'confirmActivity':
     case 'editActivity':

@@ -52,13 +52,13 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
   )
 }
 
-export function Companion({ reading = false }: { reading?: boolean }) {
+export function Companion({ pose }: { pose?: 'study' | 'move' }) {
   const { state } = useApp()
   const [replay, setReplay] = useState(0)
   return (
     state.preferences.showAvatar && (
       <div className={styles.companion}>
-        <AvatarSlot key={replay} reading={reading} />
+        <AvatarSlot key={replay} pose={pose} />
         {!state.preferences.reducedMotion && (
           <button
             className={styles.replay}

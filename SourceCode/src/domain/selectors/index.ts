@@ -77,3 +77,29 @@ export function activePath(s: Snapshot) {
   if (study) return '/study/' + study.id
   return null
 }
+
+// Manual walks and study-page backfills must not count the same walk twice.
+export function walkIssue(s: Snapshot, start: number, end: number, now: number) {
+  if (
+    ![start, end].every(Number.isSafeInteger) ||
+    start < 0 ||
+    end <= start ||
+    (end - start) % 1000 !== 0
+  )
+    return '请检查起止时间，结束时间需要晚于开始时间。'
+  if (end > now) return '结束时间不能晚于现在。'
+  if (end - start > 86400000) return '一次最多补记 24 小时，请检查日期。'
+  const conflict = s.activities.find((a) => {
+    if (a.status !== 'confirmed') return false
+    if (a.startedAt !== null && a.endedAt !== null) return a.startedAt < end && start < a.endedAt
+    const interval = s.breaks.find((b) => b.id === a.breakId)
+    return interval && interval.windowStart < end && start < (interval.windowEnd ?? now)
+  })
+  if (conflict) return '这段时间已有活动记录，请调整时间或查看原记录。'
+  if (
+    s.studies.some((study) =>
+      study.runningSpans.some((span) => span.start < end && start < (span.end ?? now)),
+    )
+  )
+    return '这段时间正在计入学习，请调整时间或回学习页确认间歇。'
+}

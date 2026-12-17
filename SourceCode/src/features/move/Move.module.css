@@ -1,0 +1,328 @@
+.lake {
+  --lake: url('./zixia.svg');
+}
+.card {
+  --peach: #fff4e9;
+  --trail: #ef955d;
+
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  box-shadow: 0 5px 18px #20413106;
+}
+.field,
+.fields,
+.duration,
+.sports,
+.progress {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.field {
+  align-content: start;
+}
+.card label {
+  min-width: 0;
+  gap: 10px;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 16px;
+}
+.field label,
+.idea,
+.line,
+.bottom,
+.buttons,
+.line b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.field label svg,
+.line svg {
+  color: var(--main);
+}
+.sports {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.duration {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(95px, 1.6fr);
+}
+.card input,
+.card button {
+  border-radius: 14px;
+  min-height: 48px;
+}
+.card button {
+  background: var(--main);
+  padding: 10px 15px;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.card button:hover {
+  background: var(--strong);
+}
+.card input {
+  background: var(--base);
+  border-color: var(--edge);
+  height: 50px;
+}
+.card input:focus {
+  background: var(--paper);
+}
+.sports button,
+.duration button {
+  background: var(--base);
+  color: var(--ink);
+  flex-direction: column;
+  padding: 8px 2px;
+  gap: 3px;
+}
+.sports svg {
+  width: 42px;
+  height: 34px;
+  transition: transform 0.2s;
+}
+.sports button[aria-pressed='true'],
+.duration button[aria-pressed='true'] {
+  color: var(--main);
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.sports button:hover,
+.duration button:hover {
+  background: var(--soft);
+}
+.duration input {
+  text-align: center;
+  padding: 5px;
+}
+.duration button {
+  font-size: 16px;
+}
+.idea,
+.line,
+.bottom {
+  justify-content: space-between;
+}
+.idea {
+  background: var(--peach);
+  border-radius: 16px;
+  color: var(--move-ink);
+  padding: 12px 17px;
+}
+.idea p {
+  color: var(--study-ink);
+  line-height: 1.55;
+  margin-top: 2px;
+}
+.idea button,
+.card .link {
+  background: transparent;
+  color: var(--main);
+  font-size: 14px;
+  flex-shrink: 0;
+  padding: 6px;
+  min-height: 44px;
+}
+.idea button {
+  color: var(--move-ink);
+}
+.idea button:hover {
+  background: var(--move);
+}
+.card .link:hover {
+  background: var(--soft);
+}
+.card .start {
+  min-width: 32%;
+  box-shadow: 0 3px 0 var(--strong);
+  font-size: 16px;
+}
+.buttons button {
+  flex: 1;
+  min-height: 50px;
+  white-space: nowrap;
+}
+.buttons button:global(.secondary) {
+  color: var(--main);
+  background: var(--soft);
+}
+.buttons button:global(.secondary):hover {
+  background: var(--edge);
+}
+.line {
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.line span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+a.line {
+  min-height: 44px;
+  border-top: 1px solid var(--edge);
+  padding-top: 8px;
+}
+a.line:hover {
+  background: var(--base);
+}
+.note {
+  overflow-wrap: anywhere;
+}
+.progress progress {
+  width: 100%;
+  height: 13px;
+  border: none;
+  appearance: none;
+  background: var(--peach);
+  border-radius: 12px;
+  overflow: hidden;
+  accent-color: var(--trail);
+}
+.progress progress::-webkit-progress-bar {
+  background: var(--peach);
+}
+.progress progress::-webkit-progress-value {
+  background: var(--trail);
+  border-radius: 12px;
+}
+.progress progress::-moz-progress-bar {
+  background: var(--trail);
+}
+@media (min-width: 761px) {
+  .field .duration :is(button, input) {
+    height: 74px;
+  }
+}
+@media (max-width: 760px), (min-width: 901px) and (max-width: 1100px) {
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .field .duration :is(button, input) {
+    height: 50px;
+  }
+  .sports button {
+    flex-direction: row;
+    gap: 7px;
+  }
+}
+@media (max-width: 650px) {
+  .card {
+    padding: 16px;
+    gap: 14px;
+    border-radius: 21px;
+  }
+  .fields {
+    gap: 14px;
+  }
+  .sports {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .sports button {
+    padding: 5px 3px;
+  }
+  .sports svg {
+    width: 36px;
+    height: 29px;
+  }
+  .field {
+    gap: 7px;
+  }
+  .duration {
+    gap: 7px;
+  }
+  .card .start {
+    flex: 1;
+  }
+  .idea {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .idea b {
+    font-size: 15px;
+  }
+  .idea p,
+  .idea button {
+    font-size: 13px;
+  }
+  .buttons {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .buttons button {
+    padding: 9px;
+    min-width: 94px;
+  }
+  .buttons button:nth-child(3) {
+    flex-basis: 100%;
+    min-height: 44px;
+    background: var(--base);
+    color: var(--muted);
+  }
+  .line span {
+    font-size: 14px;
+  }
+}
+@media (max-width: 370px) {
+  .card {
+    padding: 13px;
+    gap: 11px;
+  }
+  .bottom {
+    gap: 4px;
+  }
+  .card .link {
+    font-size: 13px;
+  }
+  .card .start {
+    padding-inline: 6px;
+  }
+  .idea button {
+    gap: 3px;
+    padding-inline: 0;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :global([data-reduced='false']) .sports button:hover svg {
+    transform: rotate(-7deg) translateY(-2px);
+  }
+  :global([data-reduced='false']) .start:not(:disabled):hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (max-width: 650px) and (max-height: 820px) {
+  .lake[data-scene='lake'] {
+    min-height: 215px;
+  }
+  .card {
+    padding-block: 13px;
+    gap: 10px;
+  }
+  .field {
+    gap: 5px;
+  }
+  .fields {
+    gap: 10px;
+  }
+  .idea {
+    padding-block: 7px;
+  }
+}

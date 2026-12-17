@@ -1,56 +1,15 @@
 import { useEffect, useState, useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Footprints } from 'lucide-react'
+import { Pause, Play, Square } from 'lucide-react'
+import { Lake, MoveProgress } from './Lake'
+import styles from './Move.module.css'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, isMove } from '../../domain/selectors'
 import { elapsed } from '../../domain/time'
-import { Page, Missing, TimerCard, labels, Ongoing, placeNames } from '../../ui/common'
+import { Page, Missing, TimerCard, labels } from '../../ui/common'
 import { BreakTimer } from '../../ui/BreakTimer'
-import { useLaunch } from '../../ui/useLaunch'
-import type { Activity } from '../../domain/model'
 
-export function Move() {
-  const { state, place } = useApp()
-  const launch = useLaunch()
-  const [kind, setKind] = useState<Activity['kind']>(place === 'dorm' ? 'other' : 'walk')
-  return (
-    <Page title="运动">
-      <Ongoing />
-      {!currentActivity(state) && (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault()
-            launch(kind, Number(new FormData(e.currentTarget).get('minutes')))
-          }}
-        >
-          <h2>
-            <Footprints /> 动一动
-          </h2>
-          <p>{place ? placeNames[place] + ' · ' : ''}选一项适合现在的活动，结束时确认实际时长。</p>
-          <div className="row">
-            {(['walk', 'run', 'ball', 'other'] as const).map((v) => (
-              <button
-                type="button"
-                key={v}
-                className={v === kind ? '' : 'secondary'}
-                aria-pressed={v === kind}
-                onClick={() => setKind(v)}
-              >
-                {labels[v]}
-              </button>
-            ))}
-          </div>
-          <label>
-            计划时长（分钟）
-            <input required type="number" min="1" max="360" name="minutes" defaultValue="5" />
-          </label>
-          <button>开始运动</button>
-        </form>
-      )}
-    </Page>
-  )
-}
+export { Move } from './Move'
 
 function CountField({ activityId }: { activityId: string }) {
   const { services } = useApp()
@@ -124,88 +83,101 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const remaining = (activity.plannedSec ?? 0) - seconds
   const active = activity.status === 'active'
   const back = study ? '/study/' + study.id : '/today'
-  return (
-    <Page title={labels[activity.kind]}>
-      <Timer
-        title={moving ? '已运动' : remaining <= 0 ? '计时已结束' : '剩余时间'}
-        seconds={moving ? seconds : Math.max(remaining, 0)}
+  const controls = !settle && (
+    <div className={moving ? styles.buttons : 'row'}>
+      <button
+        className={moving ? '' : 'secondary'}
+        onClick={() => send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })}
       >
-        <p>
-          计划 {Number(activity.plannedSec) / 60} 分钟 · {active ? '计时中' : '已暂停'}
-        </p>
-        {!settle && (
-          <div className="row">
-            <button
-              className="secondary"
-              onClick={() =>
-                send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })
-              }
-            >
-              {active ? '暂停' : '继续'}
-            </button>
-            <button
-              onClick={() => {
-                if (active) send({ type: 'pauseActivity', activityId: id })
-                setSettle(true)
-              }}
-            >
-              {moving ? '结束运动' : '结束休息'}
-            </button>
-          </div>
-        )}
-      </Timer>
-      {settle && (
-        <form
-          className="panel"
-          onSubmit={(e) => {
-            e.preventDefault()
-            const data = new FormData(e.currentTarget)
-            const count = data.get('count')
-            const actual = Number(data.get('seconds'))
-            send({
-              type: 'confirmActivity',
-              activityId: id,
-              seconds: actual,
-              count: count ? Number(count) : null,
-              corrected: actual !== seconds,
-              source: count ? 'manual' : 'timer',
-            })
+        {moving && (active ? <Pause size={18} /> : <Play size={18} />)}
+        {active ? '暂停' : '继续'}
+      </button>
+      <button
+        className={moving ? 'secondary' : ''}
+        onClick={() => {
+          if (active) send({ type: 'pauseActivity', activityId: id })
+          setSettle(true)
+        }}
+      >
+        {moving && <Square size={16} />}
+        {moving ? '结束运动' : '结束休息'}
+      </button>
+    </div>
+  )
+  const review = settle && (
+    <form
+      className={moving ? styles.card : 'panel'}
+      onSubmit={(e) => {
+        e.preventDefault()
+        const data = new FormData(e.currentTarget)
+        const count = data.get('count')
+        const actual = Number(data.get('seconds'))
+        send({
+          type: 'confirmActivity',
+          activityId: id,
+          seconds: actual,
+          count: count ? Number(count) : null,
+          corrected: actual !== seconds,
+          source: count ? 'manual' : 'timer',
+        })
+        navigate(back, { replace: true })
+      }}
+    >
+      <h2>核对记录</h2>
+      {moving && <MoveProgress activity={activity} seconds={seconds} review />}
+      <div className={moving ? styles.fields : undefined}>
+        <label>
+          实际时长（秒）
+          <input type="number" name="seconds" min="0" max="86400" required defaultValue={seconds} />
+        </label>
+        {moving && <CountField activityId={id} />}
+      </div>
+      <div className={moving ? styles.buttons : 'row'}>
+        <button>保存记录</button>
+        <button className="secondary" type="button" onClick={() => setSettle(false)}>
+          返回计时
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            send({ type: 'discardActivity', activityId: id })
             navigate(back, { replace: true })
           }}
         >
-          <h2>核对记录</h2>
-          <label>
-            实际时长（秒）
-            <input
-              type="number"
-              name="seconds"
-              min="0"
-              max="86400"
-              required
-              defaultValue={seconds}
-            />
-          </label>
-          {moving && <CountField activityId={id} />}
-          <div className="row">
-            <button>保存记录</button>
-            <button className="secondary" type="button" onClick={() => setSettle(false)}>
-              返回计时
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                send({ type: 'discardActivity', activityId: id })
-                navigate(back, { replace: true })
-              }}
-            >
-              放弃记录
-            </button>
-          </div>
-        </form>
-      )}
-      {study?.note && <p>进度便签 · {study.note}</p>}
+          放弃记录
+        </button>
+      </div>
+    </form>
+  )
+  const links = (
+    <>
+      {study?.note && <p className={styles.note}>进度便签 · {study.note}</p>}
       <Link to="/today">返回今天</Link>
+    </>
+  )
+  if (moving)
+    return (
+      <Lake now={now} activity={activity} seconds={seconds}>
+        {review || (
+          <section className={styles.card}>
+            <MoveProgress activity={activity} seconds={seconds} />
+            {controls}
+          </section>
+        )}
+        {links}
+      </Lake>
+    )
+  return (
+    <Page title={labels[activity.kind]}>
+      <Timer title={remaining <= 0 ? '计时已结束' : '剩余时间'} seconds={Math.max(remaining, 0)}>
+        <p>
+          计划 {Number(activity.plannedSec) / 60} 分钟 · {active ? '计时中' : '已暂停'}
+        </p>
+        {controls}
+      </Timer>
+      {review}
+      {links}
     </Page>
   )
 }

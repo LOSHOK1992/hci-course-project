@@ -17,6 +17,7 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
+  | { type: 'logWalk'; start: number; end: number }
   | { type: 'startActivity'; kind: Activity['kind']; plannedSec: number | null }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
   | {

@@ -484,3 +484,48 @@
     font-size: 39px;
   }
 }
+
+.hero[data-scene='lake'] {
+  min-height: clamp(255px, 22vw, 306px);
+  background: linear-gradient(165deg, var(--move), var(--apricot));
+}
+.hero[data-scene='lake']::before {
+  background-image: var(--lake);
+  mask-image: linear-gradient(90deg, transparent 26%, black 51%);
+}
+.hero[data-scene='lake'] .companion {
+  width: min(22%, 202px);
+  right: 5%;
+  bottom: 4%;
+}
+@media (max-width: 650px) {
+  .hero[data-scene='lake'] {
+    min-height: 246px;
+    padding: 18px;
+  }
+  .hero[data-scene='lake']::before {
+    background-size: 111% 85%;
+    background-position: center bottom;
+    mask-image:
+      linear-gradient(transparent 16%, black 49%),
+      radial-gradient(ellipse 65% 52% at 8% 7%, transparent 62%, black 100%);
+    mask-composite: intersect;
+  }
+  .hero[data-scene='lake'] .copy {
+    padding: 0;
+  }
+  .hero[data-scene='lake'] .companion {
+    width: min(40%, 154px);
+    right: 1.8%;
+    bottom: 2%;
+  }
+  .hero[data-scene='lake'] .time {
+    margin-top: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .hero[data-scene='lake'] {
+    min-height: 227px;
+    padding: 15px;
+  }
+}

@@ -69,7 +69,7 @@ function Desk({ now, children, session }: { now: number; children: ReactNode; se
             </>
           )}
         </div>
-        <Companion reading />
+        <Companion pose="study" />
       </section>
       {children}
     </div>

@@ -1,6 +1,6 @@
 import type { MoveCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
-import { currentStudy, currentActivity } from '../selectors'
+import { currentStudy, currentActivity, walkIssue } from '../selectors'
 import { closeSpan } from '../time'
 import { meta, pause, touch } from './shared'
 
@@ -8,6 +8,23 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const { now } = stamp
   const study = currentStudy(s)
   const active = currentActivity(s)
+  if (c.type === 'logWalk') {
+    if (active || walkIssue(s, c.start, c.end, now)) return
+    s.activities.unshift({
+      ...meta(stamp, 'a'),
+      kind: 'walk',
+      status: 'confirmed',
+      startedAt: c.start,
+      endedAt: c.end,
+      runningSpans: [],
+      plannedSec: null,
+      actualSec: (c.end - c.start) / 1000,
+      count: null,
+      source: 'manual',
+      corrected: false,
+    })
+    return
+  }
   if (c.type === 'startActivity') {
     if (active) return
     if (s.runtime.activeRef?.kind === 'study' && study) pause(s, study, now)
