@@ -1,6 +1,6 @@
 import type { MoveCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
-import { currentStudy, currentActivity, walkIssue } from '../selectors'
+import { currentStudy, currentActivity, mergeWalk, walkIssue } from '../selectors'
 import { closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 import { clearSwitch, todayRule } from './today'
@@ -10,7 +10,19 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const study = currentStudy(s)
   const active = currentActivity(s)
   if (c.type === 'logWalk') {
-    if (active || walkIssue(s, c.start, c.end, now)) return
+    if (active) return
+    if (c.mergeId) {
+      const merged = mergeWalk(s, c.start, c.end, now)
+      if (!merged || merged.row.id !== c.mergeId) return
+      const { row, from, to } = merged
+      row.startedAt = from
+      row.endedAt = to
+      row.actualSec = (to - from) / 1000
+      row.corrected = true
+      touch(row, now)
+      return
+    }
+    if (walkIssue(s, c.start, c.end, now)) return
     s.activities.unshift({
       ...meta(stamp, 'a'),
       kind: 'walk',
@@ -29,6 +41,14 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   }
   if (c.type === 'startActivity') {
     if (active) return
+    if (
+      c.deadline !== undefined &&
+      (!Number.isSafeInteger(c.deadline) ||
+        c.kind !== 'nap' ||
+        c.deadline <= now ||
+        c.deadline - now > 10800000)
+    )
+      return
     if (s.runtime.activeRef?.kind === 'study' && study) pause(s, study, now)
     if (study && !s.runtime.openBreakId) {
       const b = meta(stamp, 'b')
@@ -47,13 +67,16 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     s.activities.unshift({
       ...a,
       kind: c.kind,
+      name: c.name?.trim().slice(0, 60) || undefined,
+      chime: c.chime,
+      deadline: c.deadline,
       place: c.place,
       status: 'active',
       breakId: s.runtime.openBreakId,
       startedAt: now,
       endedAt: null,
       runningSpans: [{ start: now, end: null }],
-      plannedSec: c.plannedSec,
+      plannedSec: c.deadline ? Math.ceil((c.deadline - now) / 1000) : c.plannedSec,
       actualSec: null,
       count: null,
       source: 'timer',
@@ -67,13 +90,19 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   if (c.type === 'editActivity') {
     const row = s.activities.find((a) => a.id === c.activityId && a.status === 'confirmed')
     if (!row || !Number.isSafeInteger(c.seconds) || c.seconds < 0) return
+    if (
+      c.seconds > 86400 ||
+      (c.count != null && (!Number.isSafeInteger(c.count) || c.count < 0 || c.count > 999999))
+    )
+      return
     const b = s.breaks.find((b) => b.id === row.breakId)
     if (b?.mode === 'backfill') {
       if (c.seconds * 1000 > (b.windowEnd ?? now) - b.windowStart) return
       b.deductSec = c.seconds
       touch(b, now)
-      if (s.runtime.pendingUndo?.activityId === row.id) delete s.runtime.pendingUndo
     }
+    if (c.count !== undefined) row.count = c.count
+    if (c.name !== undefined) row.name = c.name.trim().slice(0, 60) || undefined
     row.actualSec = c.seconds
     row.corrected = true
     touch(row, now)
@@ -103,9 +132,11 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       break
     }
     case 'extendNap': {
-      if (active.kind !== 'nap' || !active.plannedSec) return
+      if (active.kind !== 'nap' || !active.plannedSec || active.deadline) return
+
       const target = Math.max(active.plannedSec, elapsed(active.runningSpans, now)) + 300
       if (target > 180 * 60) return
+
       active.plannedSec = target
       break
     }

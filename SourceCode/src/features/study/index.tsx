@@ -28,7 +28,8 @@ import {
 import { elapsed, timeOf, timerText } from '../../domain/time'
 import type { StudyCommand } from '../../domain/commands'
 import type { StudyBreak, StudySession as Session } from '../../domain/model'
-import { labels, Missing, Ongoing } from '../../ui/common'
+import { RestSound } from '../../ui/Session'
+import { labels, Missing, Ongoing, ConfirmButton } from '../../ui/common'
 import { CampusHeader, Companion } from '../../ui/Campus'
 import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling, FeedbackPrompt, SwitchNote } from '../../ui/Feedback'
@@ -176,7 +177,11 @@ export function Study() {
 }
 
 function Backfill({ entry }: { entry: StudyBreak }) {
-  const { send } = useApp()
+  const { state, send } = useApp()
+  const pending = state.runtime.pendingUndo
+  const edited = state.activities.find(
+    (a) => a.id === pending?.activityId && a.revision !== pending?.activityRevision,
+  )
   const limit = Math.floor(((entry.windowEnd ?? entry.windowStart) - entry.windowStart) / 60000)
   return (
     <form
@@ -192,9 +197,9 @@ function Backfill({ entry }: { entry: StudyBreak }) {
     >
       <h2 role="status">
         <Check size={20} />
-        已记 1 次间歇{entry.deductSec !== null && ' · 步行 ' + entry.deductSec / 60 + ' 分钟'}
+        已记 1 次间歇{entry.deductSec !== null && ' · 步行 ' + timerText(entry.deductSec)}
       </h2>
-      {limit > 0 && (
+      {!edited && limit > 0 && (
         <label>
           实际步行分钟数
           <input
@@ -208,15 +213,35 @@ function Backfill({ entry }: { entry: StudyBreak }) {
         </label>
       )}
       <div className={styles.actions}>
-        {limit > 0 && <button>补时长</button>}
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => send({ type: 'undoBreak', breakId: entry.id })}
-        >
-          <Undo2 size={17} />
-          撤销间歇
-        </button>
+        {!edited && limit > 0 && <button>补时长</button>}
+        {edited ? (
+          <ConfirmButton
+            label="撤销间歇"
+            message={
+              '将同时撤销 ' +
+              timeOf(entry.windowStart) +
+              ' – ' +
+              timeOf(entry.windowEnd ?? entry.windowStart) +
+              ' 的步行记录' +
+              (edited.name ? '「' + edited.name + '」' : '') +
+              ' ' +
+              timerText(edited.actualSec ?? 0) +
+              '、关联感受和 1 次学习间歇，恢复学习计时与原提醒。'
+            }
+            confirm={() =>
+              send({ type: 'undoBreak', breakId: entry.id, confirmedRevision: edited.revision })
+            }
+          />
+        ) : (
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => send({ type: 'undoBreak', breakId: entry.id })}
+          >
+            <Undo2 size={17} />
+            撤销间歇
+          </button>
+        )}
       </div>
     </form>
   )
@@ -226,6 +251,7 @@ type Choice = Extract<StudyCommand, { type: 'respondReminder' }>['choice']
 function Reminder({ open }: { open: () => void }) {
   const { state, send } = useApp()
   const reminder = currentReminder(state)
+  const [expanded, setExpanded] = useState(false)
   if (!reminder) return null
   const respond = (choice: Choice) =>
     send({ type: 'respondReminder', reminderId: reminder.id, choice })
@@ -236,6 +262,15 @@ function Reminder({ open }: { open: () => void }) {
         <button onClick={open}>这题做完了</button>
       </div>
     )
+  if (!expanded && reminder.hiddenAt === undefined)
+    return (
+      <div className={styles.folded}>
+        <span>
+          <Bell size={15} /> 有空时歇一会
+        </span>
+        <button onClick={() => setExpanded(true)}>查看选择</button>
+      </div>
+    )
   return (
     <section className={styles.card} data-bookmark>
       {reminder.hiddenAt !== undefined ? (
@@ -244,7 +279,13 @@ function Reminder({ open }: { open: () => void }) {
           <p>看纸质资料也算学习，离屏时间由你确认。</p>
           <div className={styles.actions}>
             <button onClick={() => respond('walked')}>起身走了走</button>
-            <button className="secondary" onClick={() => respond('studying')}>
+            <button
+              className="secondary"
+              onClick={() => {
+                setExpanded(false)
+                respond('studying')
+              }}
+            >
               还在学习
             </button>
             <button className={styles.text} onClick={() => respond('skip')}>
@@ -255,6 +296,9 @@ function Reminder({ open }: { open: () => void }) {
       ) : (
         <>
           <h2 role="status">到休息时间啦</h2>
+          <button className={styles.text} onClick={() => setExpanded(false)}>
+            收起提醒
+          </button>
           <p>抬头看看远处，回来接着做这题。</p>
           <div className={styles.actions}>
             <button onClick={open}>现在休息</button>
@@ -291,6 +335,7 @@ function Note({
   const launch = useLaunch()
   const [before, setBefore] = useState<string>()
   const [minutes, setMinutes] = useState(3)
+  const [far, setFar] = useState(false)
   return (
     <section className={styles.card} data-bookmark={marked}>
       {choosing && <h2>想怎么休息？</h2>}
@@ -306,7 +351,18 @@ function Note({
           placeholder="回来后从哪里继续？"
         />
       </label>
-      {choosing && (
+      <details className={styles.options} open={choosing}>
+        <summary>
+          短休设置 · {far ? '远眺' : '闭眼短休'} · {minutes} 分钟
+        </summary>
+        <div className={styles.presets} role="group" aria-label="休息方式">
+          <button aria-pressed={!far} onClick={() => setFar(false)}>
+            闭眼短休
+          </button>
+          <button aria-pressed={far} onClick={() => setFar(true)}>
+            远眺
+          </button>
+        </div>
         <div className={styles.presets} role="group" aria-label="短休时长">
           {[1, 3, 5].map((n) => (
             <button key={n} aria-pressed={minutes === n} onClick={() => setMinutes(n)}>
@@ -314,16 +370,17 @@ function Note({
             </button>
           ))}
         </div>
-      )}
+        <RestSound />
+      </details>
       {!location.state?.feedbackId && <SwitchNote place={place} />}
       <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.actions}>
         <button
           className={choosing ? '' : 'secondary'}
-          onClick={() => launch('break', minutes, before)}
+          onClick={() => launch('break', minutes, before, { name: far ? '远眺' : '闭眼短休' })}
         >
           <Coffee size={18} />
-          离屏短休 {minutes} 分钟
+          {far ? '远眺' : '离屏短休'} {minutes} 分钟
         </button>
         <Link className="button secondary" to="/move" state={{ before }}>
           <Footprints size={18} />
@@ -337,7 +394,7 @@ function Note({
         </Link>
         {choosing && (
           <button className={styles.text} onClick={onContinue}>
-            5 分钟后再提醒
+            继续学习
           </button>
         )}
       </div>
@@ -378,13 +435,13 @@ export function StudySession() {
       choosing={choosing}
       marked={choosing || !due || reminder.state === 'deferred'}
       onContinue={() => {
-        if (reminder) send({ type: 'respondReminder', reminderId: reminder.id, choice: 'later' })
+        if (reminder) send({ type: 'respondReminder', reminderId: reminder.id, choice: 'skip' })
       }}
     />
   )
   return (
     <Desk now={now} session={study}>
-      {choosing ? note : due && <Reminder open={() => setOpenId(reminder.id)} />}
+      {choosing ? note : due && <Reminder key={reminder.id} open={() => setOpenId(reminder.id)} />}
       {entry && <Backfill key={entry.id} entry={entry} />}
       <div className={choosing ? undefined : styles.pair}>
         <section className={styles.card}>
@@ -438,7 +495,7 @@ export function StudySession() {
               className="secondary"
               onClick={() => {
                 send({ type: 'endStudy', studyId: id })
-                navigate('/today')
+                navigate('/today', { state: { completedStudy: id } })
               }}
             >
               <Square size={16} />
@@ -465,7 +522,8 @@ export function StudySession() {
           <h2>本次学习的间歇</h2>
           {history.map((a) => (
             <Link key={a.id} to={'/records/' + a.id}>
-              {timeOf(a.endedAt ?? a.createdAt)} · {labels[a.kind]} ·{' '}
+              {timeOf(a.endedAt ?? a.createdAt)} · {labels[a.kind]}
+              {a.name && ' · ' + a.name} ·{' '}
               {state.checkIns.find((c) => c.activityId === a.id && c.phase === 'after')?.answer ??
                 '查看记录'}
             </Link>

@@ -6,6 +6,7 @@ import { dayKey, timeOf } from '../../domain/time'
 import { DeleteRecord, activitySource, useRecordReturn } from '../../ui/RecordActions'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
 import { ActivityFeedback, SwitchNote } from '../../ui/Feedback'
+import { isMove } from '../../domain/selectors'
 import { places } from '../../domain/model'
 import { QuietPreference } from '../../ui/QuietPreference'
 export { Today } from './Today'
@@ -29,10 +30,17 @@ export function Records() {
         className="panel"
         onSubmit={(e) => {
           e.preventDefault()
+          const data = new FormData(e.currentTarget)
           send({
             type: 'editActivity',
+            ...(isMove(a)
+              ? {
+                  name: String(data.get('name') ?? ''),
+                  count: data.get('count') ? Number(data.get('count')) : null,
+                }
+              : {}),
             activityId: a.id,
-            seconds: Number(new FormData(e.currentTarget).get('seconds')),
+            seconds: Number(data.get('seconds')),
           })
           back(a.id, 'updated')
         }}
@@ -45,7 +53,20 @@ export function Records() {
           {activitySource(a)}
         </p>
         {study && <p>关联学习 · {study.title}</p>}
-        {a.count !== null && <p>动作次数 {a.count} 次</p>}
+        {isMove(a) ? (
+          <>
+            <label>
+              活动名称
+              <input name="name" maxLength={60} defaultValue={a.name} />
+            </label>
+            <label>
+              动作次数（选填）
+              <input type="number" name="count" min="0" max="999999" defaultValue={a.count ?? ''} />
+            </label>
+          </>
+        ) : (
+          a.name && <p>{a.name}</p>
+        )}
         <label>
           实际时长（秒）
           <input
@@ -58,7 +79,7 @@ export function Records() {
           />
         </label>
         {state.runtime.pendingUndo?.activityId === a.id && (
-          <p>单独修改时长后，学习页将停止提供本次快速撤销。</p>
+          <p>保存更正后，在学习页撤销这段间歇需要再次确认。</p>
         )}
         <button>保存更正</button>
       </form>
@@ -84,7 +105,7 @@ function Archive() {
       .filter((a) => a.status === 'confirmed')
       .map((a) => ({
         id: a.id,
-        name: labels[a.kind],
+        name: [labels[a.kind], a.name].filter(Boolean).join(' · '),
         at: a.endedAt ?? a.createdAt,
         to: '/records/' + a.id,
       })),

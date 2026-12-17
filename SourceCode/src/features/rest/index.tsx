@@ -18,6 +18,7 @@ import { campusTime, dayKey, localInput, timeOf, timerText } from '../../domain/
 import { overlappingSleep } from '../../domain/rules/rest'
 import type { SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
+import { RestSound } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling } from '../../ui/Feedback'
 import { DeleteRecord, useRecordReturn } from '../../ui/RecordActions'
@@ -36,60 +37,96 @@ function NapSetup({ now }: { now: number }) {
   const [before, setBefore] = useState<string>()
   const [minutes, setMinutes] = useState('20')
   const [custom, setCustom] = useState(false)
-  const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 180
+  const [fixed, setFixed] = useState(false)
+  const [wake, setWake] = useState(() => timeOf(now + 20 * 60000))
+  const deadline = nextTime(now, wake)
+  const valid = fixed
+    ? deadline > now && deadline - now <= 180 * 60000
+    : Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 180
   return (
     <form
       className={styles.card}
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) launch('nap', Number(minutes), before)
+        if (valid)
+          launch(
+            'nap',
+            fixed ? Math.ceil((deadline - now) / 60000) : Number(minutes),
+            before,
+            fixed ? { deadline } : undefined,
+          )
       }}
     >
-      <div className={styles.line}>
-        <label htmlFor="minutes">
-          <AlarmClock size={19} />
-          午休时长（分钟）
-        </label>
-        <small>
-          {valid
-            ? '预计 ' + when(now, now + Number(minutes) * 60000) + ' 结束'
-            : '请输入 1–180 分钟'}
-        </small>
+      <div className={styles.switches}>
+        <button type="button" aria-pressed={!fixed} onClick={() => setFixed(false)}>
+          按时长
+        </button>
+        <button type="button" aria-pressed={fixed} onClick={() => setFixed(true)}>
+          按起身时间
+        </button>
       </div>
-      <div className={styles.presets}>
-        {[15, 20, 30].map((n) => (
-          <button
-            key={n}
-            type="button"
-            aria-pressed={!custom && minutes === String(n)}
-            onClick={() => {
-              setMinutes(String(n))
-              setCustom(false)
-            }}
-          >
-            {n}
-          </button>
-        ))}
-        <input
-          type="number"
-          name="minutes"
-          id="minutes"
-          min="1"
-          max="180"
-          inputMode="numeric"
-          placeholder="自定义"
-          required={custom}
-          value={custom ? minutes : ''}
-          onChange={(e) => {
-            setCustom(true)
-            setMinutes(e.target.value)
-          }}
-        />
-      </div>
+      {fixed ? (
+        <>
+          <label>
+            最晚起身时间
+            <input type="time" required value={wake} onChange={(e) => setWake(e.target.value)} />
+          </label>
+          {valid ? (
+            <p className={styles.note}>{when(now, deadline)} 到点，不暂停或延长。</p>
+          ) : (
+            <p role="alert">请选择未来 3 小时内的起身时间。</p>
+          )}
+        </>
+      ) : (
+        <>
+          <div className={styles.line}>
+            <label htmlFor="minutes">
+              <AlarmClock size={19} />
+              午休时长（分钟）
+            </label>
+            <small>
+              {valid
+                ? '预计 ' + when(now, now + Number(minutes) * 60000) + ' 结束'
+                : '请输入 1–180 分钟'}
+            </small>
+          </div>
+          <div className={styles.presets}>
+            {[15, 20, 30].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={!custom && minutes === String(n)}
+                onClick={() => {
+                  setMinutes(String(n))
+                  setCustom(false)
+                }}
+              >
+                {n}
+              </button>
+            ))}
+            <input
+              type="number"
+              name="minutes"
+              id="minutes"
+              min="1"
+              max="180"
+              inputMode="numeric"
+              placeholder="自定义"
+              required={custom}
+              value={custom ? minutes : ''}
+              onChange={(e) => {
+                setCustom(true)
+                setMinutes(e.target.value)
+              }}
+            />
+          </div>
+        </>
+      )}
+      <RestSound />
       <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.bottom}>
         <p>仅在页面前台提示，锁屏请另设系统闹钟。</p>
-        <button className={styles.primary}>
+        <button className={styles.primary} disabled={!valid}>
           <Play size={17} fill="currentColor" />
           开始午休
         </button>
@@ -113,6 +150,80 @@ function QuietStatus({ now }: { now: number }) {
   )
 }
 
+function SleepWeek({ now }: { now: number }) {
+  const { state } = useApp()
+  const [offset, setOffset] = useState(0)
+  const end = now - offset * 7 * day
+  const dates = Array.from({ length: 7 }, (_, i) => dayKey(end - (6 - i) * day))
+  return (
+    <section className={styles.card} aria-label="睡眠周视图">
+      <div className={styles.line}>
+        <h2>睡眠周视图</h2>
+        <small>
+          {dates[0]} 至 {dates[6]}
+        </small>
+      </div>
+      <div className={styles.week}>
+        {dates.map((date) => {
+          const rows = state.sleep.filter((r) => dayKey(r.awakeAt) === date)
+          const minutes = rows.reduce((sum, r) => sum + (r.awakeAt - r.asleepAt) / 60000, 0)
+          return (
+            <div key={date}>
+              <b>
+                {rows.length
+                  ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0')
+                  : '—'}
+              </b>
+              <div className={styles.rail}>
+                <span style={{ height: Math.min(100, (minutes / 720) * 100) + '%' }} />
+              </div>
+              <small>{date.slice(5).replace('-', '/')}</small>
+            </div>
+          )
+        })}
+      </div>
+      <div className={styles.line}>
+        <button className="secondary" onClick={() => setOffset(offset + 1)}>
+          前七天
+        </button>
+        <button className="secondary" disabled={!offset} onClick={() => setOffset(offset - 1)}>
+          后七天
+        </button>
+      </div>
+      <p>按醒来日汇总，单位为小时和分钟。横线表示没有记录，不含午休。</p>
+    </section>
+  )
+}
+function CloseSchedule() {
+  const { state, send } = useApp()
+  const time = state.preferences.closeTime
+  return (
+    <details className={styles.card}>
+      <summary>睡前收尾提醒 · {time || '未设置'}</summary>
+      <div className={styles.line}>
+        <label>
+          每日收尾时间
+          <input
+            type="time"
+            value={time ?? ''}
+            onChange={(e) =>
+              send({ type: 'preferences', patch: { closeTime: e.target.value || undefined } })
+            }
+          />
+        </label>
+        {time && (
+          <button
+            className="secondary"
+            onClick={() => send({ type: 'preferences', patch: { closeTime: undefined } })}
+          >
+            关闭收尾提醒
+          </button>
+        )}
+      </div>
+      <p>到点在应用内提示，收尾后当日不再提示。</p>
+    </details>
+  )
+}
 export function Rest() {
   const { state } = useApp()
   const now = useNow()
@@ -142,11 +253,13 @@ export function Rest() {
           <img alt="" src={sun} />
           <span>
             <b>记录睡眠</b>
-            <small>核对入睡和醒来时间</small>
+            <small>{state.sleepDraft ? '继续填写睡眠草稿' : '核对入睡和醒来时间'}</small>
           </span>
           <ChevronRight size={18} />
         </Link>
       </div>
+      <CloseSchedule />
+      <SleepWeek now={now} />
       {(naps.length > 0 || state.sleep.length > 0) && (
         <section className={styles.card}>
           <h2>休息记录</h2>
@@ -207,7 +320,7 @@ export function WindDown() {
         </>
       ) : quiet ? (
         <div className={styles.card}>
-          {last.note && <p className={styles.note}>明天继续 · {last.note}</p>}
+          {last.note && !last.archived && <p className={styles.note}>明天继续 · {last.note}</p>}
           <p>醒来后，别忘了记录实际睡眠时间。</p>
           <Link className={styles.primary} to="/sleep">
             记录睡眠
@@ -284,19 +397,38 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const { state, send } = useApp()
   const now = useNow()
   const back = useRecordReturn()
+  const navigate = useNavigate()
+  const draft = !record ? state.sleepDraft : undefined
   const [from, setFrom] = useState(() =>
-    record ? localInput(record.asleepAt) : dayKey(now - day) + 'T23:00',
+    record
+      ? localInput(record.asleepAt)
+      : draft
+        ? draft.asleepAt
+          ? localInput(draft.asleepAt)
+          : ''
+        : dayKey(now - day) + 'T23:00',
   )
-  const [to, setTo] = useState(() => (record ? localInput(record.awakeAt) : dayKey(now) + 'T07:00'))
+  const [to, setTo] = useState(() =>
+    record
+      ? localInput(record.awakeAt)
+      : draft
+        ? draft.awakeAt
+          ? localInput(draft.awakeAt)
+          : ''
+        : dayKey(now) + 'T07:00',
+  )
   const start = campusTime(from)
   const end = campusTime(to)
   const mins = (end - start) / 60000
   const overlap = mins > 0 ? overlappingSleep(state, start, end, record?.id) : undefined
-  const error = !(mins > 0)
-    ? '请核对日期，醒来时间需要晚于入睡时间。'
-    : overlap
-      ? '与已有作息重叠，请核对时间。'
-      : ''
+  const error =
+    !from || !to
+      ? '请补全入睡和醒来时间，或先暂存一个时间点。'
+      : !(mins > 0)
+        ? '请核对日期，醒来时间需要晚于入睡时间。'
+        : overlap
+          ? '与已有作息重叠，请核对时间。'
+          : ''
   return (
     <RestScene
       now={now}
@@ -318,6 +450,36 @@ function SleepForm({ record }: { record?: SleepRecord }) {
           back(record?.id ?? 'sleep-' + id, 'updated')
         }}
       >
+        <div className={styles.switches}>
+          <button
+            type="button"
+            onClick={() => setFrom(dayKey(now - day) + 'T' + (from.slice(11) || '23:00'))}
+          >
+            昨晚入睡
+          </button>
+          <button
+            type="button"
+            onClick={() => setTo(dayKey(now) + 'T' + (to.slice(11) || '07:00'))}
+          >
+            今天醒来
+          </button>
+        </div>
+        {draft && (
+          <div className={styles.line}>
+            已载入草稿，尚未计入睡眠
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                send({ type: 'saveDraft' })
+                setFrom(dayKey(now - day) + 'T23:00')
+                setTo(dayKey(now) + 'T07:00')
+              }}
+            >
+              清除草稿
+            </button>
+          </div>
+        )}
         <div className={styles.fields}>
           <label>
             <span>
@@ -344,6 +506,30 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             />
           </label>
         </div>
+        {!record && (
+          <div className={styles.switches}>
+            <button
+              type="button"
+              disabled={!Number.isFinite(start)}
+              onClick={() => {
+                send({ type: 'saveDraft', asleepAt: start })
+                navigate('/rest')
+              }}
+            >
+              只暂存入睡时间
+            </button>
+            <button
+              type="button"
+              disabled={!Number.isFinite(end)}
+              onClick={() => {
+                send({ type: 'saveDraft', awakeAt: end })
+                navigate('/rest')
+              }}
+            >
+              只暂存醒来时间
+            </button>
+          </div>
+        )}
         {error ? (
           <div role="alert">
             {error}
@@ -357,6 +543,9 @@ function SleepForm({ record }: { record?: SleepRecord }) {
           </div>
         ) : (
           <div className={styles.summary} role="status">
+            <small>
+              {dayKey(start)} {timeOf(start)} → {dayKey(end)} {timeOf(end)}
+            </small>
             <Clock3 size={20} />
             <b>
               共 {Math.floor(mins / 60)} 小时 {mins % 60} 分钟

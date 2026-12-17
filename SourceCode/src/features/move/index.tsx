@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Pause, Play, Square } from 'lucide-react'
 import { Lake, MoveProgress } from './Lake'
 import styles from './Move.module.css'
@@ -9,6 +9,7 @@ import { elapsed, timeOf, timerText } from '../../domain/time'
 import { Page, Missing, labels } from '../../ui/common'
 import { RestScene } from '../../ui/RestScene'
 import restStyles from '../../ui/RestScene.module.css'
+import { restRemaining, enableChime } from '../../ui/Session'
 import { BreakTimer } from '../../ui/BreakTimer'
 
 export { Move } from './Move'
@@ -71,51 +72,97 @@ function CountField({ activityId }: { activityId: string }) {
 
 export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const { id } = useParams()
-  const { state, send } = useApp()
+  const { state, send, restoredId, services } = useApp()
+  const origin = useLocation().state
   const navigate = useNavigate()
   const now = useNow()
   const activity = currentActivity(state)
   const study = currentStudy(state)
-  const [settle, setSettle] = useState(false)
+  const [settle, setSettle] = useState(() =>
+    Boolean(activity?.deadline && activity.status === 'paused'),
+  )
+  const [returned, setReturned] = useState(
+    () =>
+      (restoredId === id || origin?.startedId !== id) &&
+      (mode === 'break' || (mode === 'nap' && !!activity && restRemaining(activity, now) <= 0)),
+  )
+  useEffect(() => {
+    if (mode === 'move' || !activity) return
+    const check = () => {
+      if (!document.hidden)
+        setReturned(mode === 'break' || restRemaining(activity, services.clock.now()) <= 0)
+    }
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) check()
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('pageshow', restore)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [mode, activity, services])
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to={mode === 'nap' ? '/rest' : '/today'} />
   const nap = mode === 'nap'
   const moving = isMove(activity)
   const seconds = elapsed(activity.runningSpans, now)
-  const remaining = (activity.plannedSec ?? 0) - seconds
+  const remaining = restRemaining(activity, now)
   const breakDone = mode === 'break' && remaining <= 0
   const active = activity.status === 'active'
   const back = study ? '/study/' + study.id : '/today'
   const buttons = moving ? styles.buttons : nap ? restStyles.buttons : 'row'
-  const controls = !settle && (
-    <div className={buttons}>
-      {breakDone ? (
-        (activity.plannedSec ?? 0) <= 86400 - 60 && (
-          <button
-            className="secondary"
-            onClick={() => send({ type: 'extendBreak', activityId: id })}
-          >
-            再休息 1 分钟
-          </button>
-        )
-      ) : (
+  const reviewNow = () => {
+    if (active) send({ type: 'pauseActivity', activityId: activity.id })
+    setSettle(true)
+    setReturned(false)
+  }
+  const recover = returned && !settle && !moving && (!nap || remaining <= 0) && (
+    <div role="status">
+      <p>
+        {nap ? '午休已到点，实际休息了多久？' : '刚才的短休完成了吗？'}{' '}
+        离开页面的时间可能包含其他活动，请核对后保存。
+      </p>
+      <div className={buttons}>
+        <button onClick={reviewNow}>核对实际时长</button>
         <button
-          className={moving ? '' : 'secondary'}
-          onClick={() =>
-            send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })
-          }
+          className="secondary"
+          onClick={() => {
+            setReturned(false)
+            if (activity.chime) enableChime()
+          }}
         >
-          {moving && (active ? <Pause size={18} /> : <Play size={18} />)}
-          {active ? '暂停' : '继续'}
+          {remaining <= 0 ? '查看计时选项' : '返回倒计时'}
         </button>
-      )}
-      <button
-        className={moving ? 'secondary' : ''}
-        onClick={() => {
-          if (active) send({ type: 'pauseActivity', activityId: id })
-          setSettle(true)
-        }}
-      >
+      </div>
+    </div>
+  )
+  const controls = !settle && !recover && (
+    <div className={buttons}>
+      {breakDone
+        ? (activity.plannedSec ?? 0) <= 86400 - 60 && (
+            <button
+              className="secondary"
+              onClick={() => {
+                setReturned(false)
+                send({ type: 'extendBreak', activityId: id })
+              }}
+            >
+              再休息 1 分钟
+            </button>
+          )
+        : !activity.deadline && (
+            <button
+              className={moving ? '' : 'secondary'}
+              onClick={() =>
+                send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })
+              }
+            >
+              {moving && (active ? <Pause size={18} /> : <Play size={18} />)}
+              {active ? '暂停' : '继续'}
+            </button>
+          )}
+      <button className={moving ? 'secondary' : ''} onClick={reviewNow}>
         {moving && <Square size={16} />}
         {moving ? '结束运动' : '结束休息'}
       </button>
@@ -141,18 +188,35 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
       }}
     >
       <h2>{nap ? '核对午休记录' : '核对记录'}</h2>
-      {nap && <p>计划午休 {Number(activity.plannedSec) / 60} 分钟，可按实际休息时长修改。</p>}
+      {nap && <p>计划午休 {timerText(activity.plannedSec ?? 0)}，请按实际休息时长修改。</p>}
       {moving && <MoveProgress activity={activity} seconds={seconds} review />}
       <div className={moving ? styles.fields : undefined}>
         <label>
           实际时长（秒）
-          <input type="number" name="seconds" min="0" max="86400" required defaultValue={seconds} />
+          <input
+            type="number"
+            name="seconds"
+            min="0"
+            max="86400"
+            required
+            defaultValue={
+              nap && seconds > (activity.plannedSec ?? 0) + 60 ? '' : Math.min(seconds, 86400)
+            }
+          />
         </label>
         {moving && <CountField activityId={id} />}
       </div>
       <div className={buttons}>
         <button>保存记录</button>
-        <button className="secondary" type="button" onClick={() => setSettle(false)}>
+        <button
+          className="secondary"
+          type="button"
+          onClick={() => {
+            if (activity.deadline && activity.status === 'paused')
+              send({ type: 'resumeActivity', activityId: activity.id })
+            setSettle(false)
+          }}
+        >
           返回计时
         </button>
         <button
@@ -177,6 +241,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   if (moving)
     return (
       <Lake now={now} activity={activity} seconds={seconds}>
+        {activity.name && <p className={styles.note}>{activity.name}</p>}
         {review || (
           <section className={styles.card}>
             <MoveProgress activity={activity} seconds={seconds} />
@@ -190,7 +255,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
     const done = remaining <= 0
     const planned = activity.plannedSec ?? 0
     const heading = settle
-      ? '本次已休息'
+      ? '本次已计时'
       : done
         ? '时间到了，慢慢起身'
         : active
@@ -206,16 +271,26 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
       >
         {review || (
           <section className={restStyles.dark}>
+            {recover}
             <div className={restStyles.line}>
-              <strong>已休息 {timerText(seconds)}</strong>
-              {active && !done && <span>预计 {timeOf(now + remaining * 1000)} 结束</span>}
+              <strong>已计时 {timerText(seconds)}</strong>
+              {active && !done && (
+                <span>
+                  {activity.deadline
+                    ? '最晚起身 ' + timeOf(activity.deadline)
+                    : '预计 ' + timeOf(now + remaining * 1000) + ' 结束'}
+                </span>
+              )}
             </div>
             <progress max={planned || 1} value={Math.min(planned, seconds)} aria-label="午休进度" />
             {controls}
-            {Math.max(planned, seconds) <= 175 * 60 && (
+            {!activity.deadline && Math.max(planned, seconds) <= 175 * 60 && (
               <button
                 className={restStyles.extend}
-                onClick={() => send({ type: 'extendNap', activityId: id })}
+                onClick={() => {
+                  setReturned(false)
+                  send({ type: 'extendNap', activityId: id })
+                }}
               >
                 再休息 5 分钟
               </button>
@@ -228,11 +303,16 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   }
   return (
     <Page title={labels[activity.kind]}>
-      <BreakTimer title={breakDone ? '计时已结束' : '剩余时间'} seconds={Math.max(remaining, 0)}>
+      <BreakTimer
+        far={activity.name === '远眺'}
+        title={breakDone ? '计时已结束' : '剩余时间'}
+        seconds={Math.max(remaining, 0)}
+      >
         <p>
           计划 {Number(activity.plannedSec) / 60} 分钟 ·{' '}
           {breakDone ? '已到点' : active ? '计时中' : '已暂停'}
         </p>
+        {recover}
         {controls}
       </BreakTimer>
       {review}

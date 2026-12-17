@@ -1,0 +1,15 @@
+.sound.sound {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.sound.sound input[type='checkbox'] {
+  min-height: 0;
+  height: 19px;
+  width: 19px;
+  flex: none;
+}

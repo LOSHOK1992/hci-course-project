@@ -7,6 +7,41 @@ export function overlappingSleep(s: Snapshot, start: number, end: number, exclud
   return s.sleep.find((r) => r.id !== exclude && r.asleepAt < end && start < r.awakeAt)
 }
 export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
+  if (c.type === 'saveDraft') {
+    if (c.asleepAt !== undefined && c.awakeAt !== undefined) return
+    const at = c.asleepAt ?? c.awakeAt
+    if (at !== undefined && (!Number.isSafeInteger(at) || at < 0 || at > 8640000000000000)) return
+    if (c.asleepAt === undefined && c.awakeAt === undefined) delete s.sleepDraft
+    else s.sleepDraft = { asleepAt: c.asleepAt, awakeAt: c.awakeAt }
+    return
+  }
+  if (c.type === 'editWindNote' || c.type === 'undoClose') {
+    const last = s.windDowns[0]
+    if (!last || last.id !== c.windDownId) return
+    if (c.type === 'editWindNote') {
+      last.note = c.note.trim()
+      last.archived = c.archived
+      touch(last, stamp.now)
+      return
+    }
+    if (
+      currentActivity(s) ||
+      currentStudy(s) ||
+      last.quietUntil <= stamp.now ||
+      s.studies.some((v) => v.startedAt >= last.closedAt && v.id !== last.studyId)
+    )
+      return
+    const previous = s.studies.find((v) => v.id === last.studyId)
+    if (previous) {
+      previous.endedAt = null
+      previous.note = last.priorNote ?? previous.note
+      touch(previous, stamp.now)
+      // Resume explicitly so the time spent away is never counted as study.
+      s.runtime = { suspendedStudyId: previous.id }
+    }
+    s.windDowns.shift()
+    return
+  }
   if (c.type === 'endQuiet') {
     const last = s.windDowns[0]
     if (last && last.id === c.windDownId && last.quietUntil > stamp.now) {
@@ -19,6 +54,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
   if (c.type === 'closeDay') {
     if (currentActivity(s) || c.quietUntil <= stamp.now) return
     const study = currentStudy(s)
+    const priorNote = study?.note
     if (study) {
       study.note = c.note
       finish(s, study, stamp.now)
@@ -27,6 +63,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
       ...meta(stamp, 'w'),
       studyId: study?.id,
       note: c.note,
+      priorNote,
       closedAt: stamp.now,
       quietUntil: c.quietUntil,
     })
@@ -45,11 +82,13 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     existing.asleepAt = c.asleepAt
     existing.awakeAt = c.awakeAt
     touch(existing, stamp.now)
-  } else if (!c.recordId)
+  } else if (!c.recordId) {
+    delete s.sleepDraft
     s.sleep.unshift({
       ...meta(stamp, 'sleep'),
       asleepAt: c.asleepAt,
       awakeAt: c.awakeAt,
       status: 'confirmed',
     })
+  }
 }

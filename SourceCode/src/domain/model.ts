@@ -40,6 +40,9 @@ const interval = entity.extend({
 })
 export const places = ['library', 'classroom', 'dorm', 'outdoor'] as const
 const activity = entity.extend({
+  name: z.string().max(60).optional(),
+  deadline: instant.optional(),
+  chime: z.boolean().optional(),
   place: z.enum(places).optional(),
   kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap']),
   breakId: id.optional(),
@@ -59,6 +62,8 @@ const windDown = entity.extend({
   closedAt: instant,
   quietUntil: instant,
   undoneAt: instant.optional(),
+  priorNote: z.string().optional(),
+  archived: z.boolean().optional(),
 })
 const sleep = entity
   .extend({ asleepAt: instant, awakeAt: instant, status: z.literal('confirmed') })
@@ -82,11 +87,13 @@ export const snapshotSchema = z
     activities: z.array(activity),
     windDowns: z.array(windDown),
     sleep: z.array(sleep),
+    sleepDraft: z.object({ asleepAt: instant.optional(), awakeAt: instant.optional() }).optional(),
     checkIns: z.array(checkIn),
     preferences: z.object({
       intervalSec: seconds.min(60),
       quietPlaces: z.array(z.enum(places)),
       quietConfigured: z.boolean().optional(),
+      restSound: z.boolean().optional(),
       closeTime: z.string().optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),

@@ -34,6 +34,7 @@ type Value = {
   state: Snapshot
   send: (command: Command) => string
   services: Services
+  restoredId?: string
   place?: Place
   choosePlace: (place?: Place) => void
   minutes?: number
@@ -175,6 +176,7 @@ export function AppProvider({ services, children }: { services: Services; childr
         state,
         send,
         services,
+        restoredId: boot.snapshot.runtime.activeRef?.id,
         place,
         choosePlace: (v) => chooseContext(v, minutes),
         minutes,

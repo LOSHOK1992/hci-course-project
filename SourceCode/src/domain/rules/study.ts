@@ -14,11 +14,12 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       return
     const id = meta(stamp, 's').id
     const previous = s.studies.find((v) => v.id === c.previousId)
+    const windDown = previous && s.windDowns.find((w) => w.studyId === previous.id)
     s.preferences.intervalSec = c.intervalSec
     s.studies.unshift({
       ...meta(stamp, 's'),
       title: c.title.trim() || '自习',
-      note: previous?.note ?? '',
+      note: windDown?.archived ? '' : (windDown?.note ?? previous?.note ?? ''),
       startedAt: now,
       endedAt: null,
       previousId: previous?.id,
@@ -140,7 +141,12 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       if (!undo || undo.breakId !== c.breakId || undo.prior.studyId !== study.id) return
       const b = s.breaks.find((v) => v.id === undo.breakId)
       const a = s.activities.find((v) => v.id === undo.activityId)
-      if (!b || !a || a.revision !== undo.activityRevision) return
+      if (!b || !a) return
+      if (
+        a.revision !== undo.activityRevision &&
+        (c.type !== 'undoBreak' || c.confirmedRevision !== a.revision)
+      )
+        return
       if (c.type === 'backfillWalk') {
         if (
           !Number.isSafeInteger(c.seconds) ||

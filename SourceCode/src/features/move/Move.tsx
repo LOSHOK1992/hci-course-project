@@ -10,9 +10,11 @@ import {
   pendingSwitch,
   prefersQuiet,
   walkIssue,
+  walkConflict,
+  mergeWalk,
 } from '../../domain/selectors'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
-import { labels, Ongoing, placeNames } from '../../ui/common'
+import { ConfirmButton, labels, Ongoing, placeNames } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { Lake } from './Lake'
 import styles from './Move.module.css'
@@ -21,11 +23,22 @@ import { BeforeFeeling, SwitchNote } from '../../ui/Feedback'
 
 const kinds = ['walk', 'run', 'ball', 'other'] as const
 export type Sport = (typeof kinds)[number]
+function idea(name: string, space: '座位' | '一臂' | '开阔场地', silent = true) {
+  return { name, space, silent, posture: space === '座位' ? '坐姿' : '站姿' }
+}
 const ideas = {
-  walk: ['顺路走一段', '去接杯水再回来', '沿林荫道走一走'],
-  run: ['去操场慢跑', '绕跑道轻松跑一段'],
-  ball: ['约同学打会儿球', '找块空场地练练运球'],
-  other: ['在桌旁舒展一下', '坐着活动一下手腕', '站起来伸个懒腰'],
+  walk: ['顺路走一段', '去接杯水再回来', '沿林荫道走一走', '去紫霞湖边散散步'].map((name) =>
+    idea(name, '开阔场地'),
+  ),
+  run: ['去操场慢跑', '绕跑道轻松跑一段'].map((name) => idea(name, '开阔场地', false)),
+  ball: ['约同学打会儿球', '找块空场地练练运球'].map((name) => idea(name, '开阔场地', false)),
+  other: [
+    idea('在桌旁舒展一下', '一臂'),
+    idea('坐着活动一下手腕', '座位'),
+    idea('站起来伸个懒腰', '一臂'),
+    idea('坐着轻轻转动脚踝', '座位'),
+    idea('原地踏步', '一臂', false),
+  ],
 }
 
 function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
@@ -44,28 +57,36 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
     suggested?.suggestedKind ??
     (next && next.kind !== 'break' ? next.kind : quiet ? 'other' : 'walk')
   const indoor = place && place !== 'outdoor'
+  const [silent, setSilent] = useState<boolean>()
+  const [posture, setPosture] = useState('')
+  const [space, setSpace] = useState('')
+  const [customName, setName] = useState('')
+  const quietOnly = silent ?? quiet
+  const matches = (kind === 'walk' && indoor ? ideas.walk.slice(0, 2) : ideas[kind]).filter(
+    (v) =>
+      (!quietOnly || v.silent) &&
+      (!posture || posture === v.posture) &&
+      (!space || space === v.space),
+  )
+  const canWalk = (!posture || posture === '站姿') && (!space || space === '开阔场地')
+  const choice = matches.length ? matches[index % matches.length] : undefined
   const tip =
-    kind === 'other'
-      ? '不用器材，留出一臂空间即可。'
-      : kind === 'walk'
-        ? indoor
-          ? '轻声走到室外，按自己的节奏走。'
-          : '选条熟悉的小路，按自己的节奏走。'
-        : kind === 'run'
-          ? '到室外跑道再开始计时。'
-          : '去球场活动，记得带上球。'
-  const suggestions =
-    kind === 'walk'
-      ? indoor
-        ? ideas.walk.slice(0, 2)
-        : [...ideas.walk, '去紫霞湖边散散步']
-      : ideas[kind]
+    kind === 'walk' && indoor
+      ? '轻声走到室外再开始。'
+      : kind === 'run'
+        ? '到室外跑道再开始计时。'
+        : kind === 'ball'
+          ? '请到球场活动。'
+          : ''
   return (
     <form
       className={styles.card}
       onSubmit={(e) => {
         e.preventDefault()
-        launch(kind, Number(minutes), before)
+        if (choice)
+          launch(kind, Number(minutes), before, {
+            name: kind === 'other' && customName.trim() ? customName.trim() : choice.name,
+          })
       }}
     >
       {next && !suggested?.override && <SwitchNote place={place} />}
@@ -126,26 +147,125 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
           </div>
         </div>
       </div>
-      <div className={styles.idea}>
-        <div aria-live="polite">
-          <b>{suggestions[index % suggestions.length]}</b>
-          <p>
-            {place && placeNames[place] + ' · '}
-            {tip}
-          </p>
+      <details className={styles.filters}>
+        <summary>
+          活动条件 ·{' '}
+          {[quietOnly ? '安静' : '声音不限', posture || '姿势不限', space || '空间不限'].join(
+            ' / ',
+          )}
+        </summary>
+        <div className={styles.fields}>
+          <label>
+            姿势
+            <select
+              value={posture}
+              onChange={(e) => {
+                setPosture(e.target.value)
+                setIndex(0)
+              }}
+            >
+              <option value="">不限</option>
+              <option>坐姿</option>
+              <option>站姿</option>
+            </select>
+          </label>
+          <label>
+            可用空间
+            <select
+              value={space}
+              onChange={(e) => {
+                setSpace(e.target.value)
+                setIndex(0)
+              }}
+            >
+              <option value="">不限</option>
+              <option>座位</option>
+              <option>一臂</option>
+              <option>开阔场地</option>
+            </select>
+          </label>
         </div>
-        <button type="button" onClick={() => setIndex(index + 1)}>
-          <RefreshCw size={15} />
-          换一个
+        <label className={styles.checkbox}>
+          <input
+            type="checkbox"
+            checked={quietOnly}
+            onChange={(e) => {
+              setSilent(e.target.checked)
+              setIndex(0)
+            }}
+          />
+          只看安静活动
+        </label>
+      </details>
+      {choice ? (
+        <div className={styles.idea}>
+          <div aria-live="polite">
+            <b>{choice.name}</b>
+            <p>
+              {place && placeNames[place] + ' · '}
+              {minutes || '待选'} 分钟 · {choice.posture} · {choice.space}
+              {choice.silent ? ' · 安静' : ''}。{tip}
+            </p>
+          </div>
+          <button disabled={matches.length === 1} type="button" onClick={() => setIndex(index + 1)}>
+            <RefreshCw size={15} />
+            换一个
+          </button>
+        </div>
+      ) : (
+        <div className={styles.idea} role="status">
+          <div>
+            <b>没有符合条件的活动</b>
+            <p>
+              {kind === 'other'
+                ? '选择座位时请用坐姿，一臂空间可选站姿。'
+                : '这类活动需要站姿和开阔场地。'}
+              {quietOnly && (kind === 'run' || kind === 'ball') ? '如需安静，试试自由活动。' : ''}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setSilent(false)
+              setPosture('')
+              setSpace('')
+              setIndex(0)
+            }}
+          >
+            放宽条件
+          </button>
+        </div>
+      )}
+      {kind === 'other' && (
+        <label>
+          自定义名称（选填）
+          <input
+            value={customName}
+            maxLength={60}
+            placeholder={choice?.name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+      )}
+      {kind !== 'walk' && canWalk && (
+        <button
+          type="button"
+          className={styles.link}
+          onClick={(e) => {
+            if (e.currentTarget.form?.reportValidity())
+              launch('walk', Number(minutes), before, { name: '顺路走走' })
+          }}
+        >
+          顺路走走 · {minutes || '待选'} 分钟
         </button>
-      </div>
+      )}
       <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.bottom}>
         <button type="button" className={styles.link} onClick={onWalk}>
           <History size={17} />
           刚刚走过
         </button>
-        <button className={styles.start}>
+        <button className={styles.start} disabled={!choice}>
           <Play size={18} fill="currentColor" />
           开始运动
         </button>
@@ -163,6 +283,21 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
   const start = campusTime(from)
   const end = campusTime(to)
   const issue = walkIssue(state, start, end, now)
+  const conflict = end > start && end <= now ? walkConflict(state, start, end, now) : undefined
+  const interval = conflict?.breakId
+    ? state.breaks.find((b) => b.id === conflict.breakId)
+    : undefined
+  const merged = conflict && mergeWalk(state, start, end, now)
+  const period = (from: number, to: number) =>
+    localInput(from).replace('T', ' ') + ' – ' + localInput(to).replace('T', ' ')
+  const study =
+    !conflict &&
+    end > start &&
+    end <= now &&
+    state.studies.find((v) =>
+      v.runningSpans.some((span) => span.start < end && start < (span.end ?? now)),
+    )
+  const span = study && study.runningSpans.find((v) => v.start < end && start < (v.end ?? now))
   return (
     <form
       className={styles.card}
@@ -196,7 +331,42 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
         </label>
       </div>
       {issue ? (
-        <p role="alert">{issue}</p>
+        <div>
+          <p role="alert">{issue}</p>
+          {conflict && (
+            <p>
+              重叠记录 ·{' '}
+              <Link to={'/records/' + conflict.id}>
+                {conflict.name || labels[conflict.kind]} ·{' '}
+                {period(
+                  conflict.startedAt ?? interval?.windowStart ?? conflict.createdAt,
+                  conflict.endedAt ?? interval?.windowEnd ?? now,
+                )}
+              </Link>
+            </p>
+          )}
+          {study && span && (
+            <p>
+              {study.title} · {period(span.start, span.end ?? now)}
+            </p>
+          )}
+          {merged && (
+            <ConfirmButton
+              label="合并步行"
+              message={
+                '保留原记录和感受，合并为 ' +
+                period(merged.from, merged.to) +
+                '，共 ' +
+                timerText((merged.to - merged.from) / 1000) +
+                '。重叠时间只计算一次。'
+              }
+              confirm={() => {
+                send({ type: 'logWalk', start, end, place, mergeId: merged.row.id })
+                navigate('/today', { state: { feedbackId: merged.row.id } })
+              }}
+            />
+          )}
+        </div>
       ) : (
         <p role="status">步行 {(end - start) / 60000} 分钟，将计入结束当天的运动时长。</p>
       )}
@@ -232,6 +402,7 @@ function TodayMoves({ now }: { now: number }) {
         <Link key={a.id} className={styles.line} to={'/records/' + a.id}>
           <span>
             {timeOf(a.endedAt ?? a.createdAt)} · {labels[a.kind]}
+            {a.name && ' · ' + a.name}
           </span>
           <span>
             {a.actualSec === null ? '补时长' : timerText(a.actualSec)} <ChevronRight size={16} />
@@ -268,7 +439,7 @@ export function Move() {
             <Setup quiet={quiet} onWalk={() => setLog(true)} />
           )}
           <Ongoing />
-          <TodayMoves now={now} />
+          {!log && <TodayMoves now={now} />}
         </>
       )}
     </Lake>

@@ -1,5 +1,6 @@
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
+import { SessionNotice } from '../ui/Session'
 import { AppProvider } from './state'
 import { createServices } from './services'
 import { Today, Records, SettingsPage } from '../features/today'
@@ -54,6 +55,7 @@ export default function App({ services = defaults }) {
             <Link className={styles.mobileSettings} to="/settings" aria-label="设置">
               <Settings size={21} />
             </Link>
+            <SessionNotice />
             <Routes>
               <Route path="/today" element={<Today />} />
               <Route path="/records/:id" element={<Records />} />

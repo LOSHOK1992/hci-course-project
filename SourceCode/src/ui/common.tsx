@@ -113,17 +113,18 @@ export function ConfirmButton({
   const dialog = useRef<HTMLDialogElement>(null)
   return (
     <>
-      <button className="secondary" onClick={() => dialog.current?.showModal()}>
+      <button type="button" className="secondary" onClick={() => dialog.current?.showModal()}>
         {label}
       </button>
       <dialog ref={dialog} aria-label={label}>
         <h2>{label}</h2>
         <p>{message}</p>
         <div className="row">
-          <button className="secondary" onClick={() => dialog.current?.close()}>
+          <button type="button" className="secondary" onClick={() => dialog.current?.close()}>
             取消
           </button>
           <button
+            type="button"
             onClick={() => {
               dialog.current?.close()
               confirm()

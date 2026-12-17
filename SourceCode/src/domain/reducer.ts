@@ -34,6 +34,9 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'resumeActivity':
       moveRule(draft, c, stamp)
       break
+    case 'undoClose':
+    case 'saveDraft':
+    case 'editWindNote':
     case 'endQuiet':
     case 'closeDay':
     case 'saveSleep':

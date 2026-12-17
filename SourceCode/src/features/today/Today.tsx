@@ -2,11 +2,11 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronRight, Sprout } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
-import { activePath, dailySummary } from '../../domain/selectors'
+import { activePath, dailySummary, studySeconds } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { Hero } from './Advice'
 import { Footprints } from './Overview'
-import { labels } from '../../ui/common'
+import { ConfirmButton, labels } from '../../ui/common'
 import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
 import book from './art/book.svg'
@@ -22,42 +22,133 @@ const shortcuts = [
   { to: '/rest', title: '休息一下', art: moon },
 ]
 
-function ProgressNote() {
+function StudySummary() {
+  const { state } = useApp()
+  const { state: origin } = useLocation()
+  const navigate = useNavigate()
+  const study = state.studies.find((v) => v.id === origin?.completedStudy)
+  if (!study?.endedAt) return null
+  const breaks = state.breaks.filter((b) => b.studyId === study.id && b.confirmedAt !== null)
+  return (
+    <section className={styles.box} role="status">
+      <div className={styles.bar}>
+        <h2>本次学习小结</h2>
+        <button className={styles.add} onClick={() => navigate('/today', { replace: true })}>
+          收起小结
+        </button>
+      </div>
+      <p>
+        {study.title} · 净学习 {timerText(studySeconds(state, study, study.endedAt))} · 已确认间歇{' '}
+        {breaks.length} 次
+      </p>
+      {study.note && <p>离开前的进度 · {study.note}</p>}
+    </section>
+  )
+}
+function ProgressNote({ now }: { now: number }) {
   const { state, send } = useApp()
   const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
   const last = state.windDowns[0]
-  if (
-    !last ||
-    (!last.studyId && !last.note.trim()) ||
-    activePath(state) ||
-    (last.studyId && state.studies.some((study) => study.previousId === last.studyId))
-  )
-    return null
+  if (!last || activePath(state)) return null
   const previous = state.studies.find((v) => v.id === last.studyId)
-  if (!previous)
-    return (
-      <div className={styles.note}>
-        <span className={styles.progress}>给明天的便签 · {last.note}</span>
-      </div>
-    )
+  const undoable =
+    last.quietUntil > now &&
+    !state.studies.some((v) => v.startedAt >= last.closedAt && v.id !== last.studyId)
+  const continued = previous && state.studies.some((v) => v.previousId === previous.id)
+  const note = !continued && !last.archived && last.note.trim()
+  if (!undoable && !note && (!previous || continued)) return null
   return (
-    <div className={styles.note}>
-      <span className={styles.progress}>上次进度 · {last.note || previous.title}</span>
-      <button
-        onClick={() => {
-          const id = send({
-            type: 'startStudy',
-            title: previous.title,
-            previousId: previous.id,
-            intervalSec: state.preferences.intervalSec,
-            seated: false,
-          })
-          navigate('/study/s-' + id)
-        }}
-      >
-        继续上次任务
-      </button>
-    </div>
+    <section className={styles.box}>
+      {note && editing ? (
+        <form
+          className="panel"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send({
+              type: 'editWindNote',
+              windDownId: last.id,
+              note: String(new FormData(e.currentTarget).get('note')),
+              archived: false,
+            })
+            setEditing(false)
+          }}
+        >
+          <label>
+            明天的便签
+            <input name="note" maxLength={200} required defaultValue={last.note} />
+          </label>
+          <div className="row">
+            <button>保存便签</button>
+            <button type="button" className="secondary" onClick={() => setEditing(false)}>
+              取消修改
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          {note ? (
+            <p className={styles.progress}>
+              {previous ? '上次进度' : '给明天的便签'} · {last.note}
+            </p>
+          ) : (
+            previous && !continued && <p>上次任务 · {previous.title}</p>
+          )}
+          <div className="row">
+            {previous && !continued && (
+              <button
+                onClick={() => {
+                  const id = send({
+                    type: 'startStudy',
+                    title: previous.title,
+                    previousId: previous.id,
+                    intervalSec: state.preferences.intervalSec,
+                    seated: false,
+                  })
+                  navigate('/study/s-' + id)
+                }}
+              >
+                继续上次任务
+              </button>
+            )}
+            {note && (
+              <>
+                <button className="secondary" onClick={() => setEditing(true)}>
+                  修改便签
+                </button>
+                <button
+                  className="secondary"
+                  onClick={() =>
+                    send({
+                      type: 'editWindNote',
+                      windDownId: last.id,
+                      note: last.note,
+                      archived: true,
+                    })
+                  }
+                >
+                  归档便签
+                </button>
+              </>
+            )}
+            {undoable && (
+              <ConfirmButton
+                label="撤销收尾"
+                message={
+                  previous
+                    ? '恢复提醒并重新打开原学习任务。计时保持暂停，收尾便签将撤回。'
+                    : '恢复提醒并撤回这次收尾便签。'
+                }
+                confirm={() => {
+                  send({ type: 'undoClose', windDownId: last.id })
+                  if (previous) navigate('/study/' + previous.id)
+                }}
+              />
+            )}
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
@@ -152,7 +243,7 @@ function RecordsList({ summary, now }: { summary: Summary; now: number }) {
       id: a.id,
       to: '/records/' + a.id,
       at: a.endedAt ?? a.createdAt,
-      name: labels[a.kind],
+      name: [labels[a.kind], a.name].filter(Boolean).join(' · '),
       duration: a.actualSec,
     })),
     ...summary.sleep.map((s) => ({
@@ -217,7 +308,8 @@ export function Today() {
       <CampusHeader now={now} title="今天" />
       <Hero now={now} answer={summary.feedback?.answer} />
       <FeedbackPrompt />
-      <ProgressNote />
+      <StudySummary />
+      <ProgressNote now={now} />
       <div className={styles.columns}>
         <div className={styles.stack}>
           <div className={styles.quick} role="group" aria-label="快速开始">

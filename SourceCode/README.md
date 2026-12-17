@@ -32,12 +32,12 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 
 索南尖措负责全部代码和自动化测试，其余成员通过原型、需求和评估记录参与迭代。具体安排见 [四人分工与交付计划](../校园全天候健康管家-四人分工与交付计划.md)。下表按模块定位源码。
 
-| 页面与路由 | 业务规则 | 可以接着做的第一件事 |
+| 页面与路由 | 业务规则 | 交互与维护重点 |
 | --- | --- | --- |
 | [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | 后续根据用户测试调整建议排序和明细展示 |
-| [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
-| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
-| [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
+| [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L01–L03 学习小结、渐进提醒、关联撤销、远眺或闭眼短休 |
+| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M01–M02 条件匹配、名称和次数更正、步行补记与冲突处理 |
+| [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01–R03 定时午休、睡前收尾与撤销、睡眠草稿和周视图 |
 
 `#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更后检查受影响的跨页流程。
 
@@ -65,6 +65,14 @@ export function Example() {
   )
 }
 ```
+
+### 第四阶段交互核对
+
+- 开始学习，等轻提示出现后展开选项。可以先做完题再继续，或选远眺、闭眼短休。刷新后核对实际时长再保存，结束学习可查看净学习时长和已确认的间歇数。更正过的关联步行需要二次确认才能撤销。
+- 运动页可叠加安静、姿势、空间条件。自由活动支持自定义名称，活动明细可更正名称、次数和时长。只在与一条连续手动补记的步行部分重叠且能精确计算合并时长时提供合并，保留原记录和反馈。重复、跨多条记录、与学习计时冲突等情况需调整时间。
+- 午休可按时长或最晚起身时间开始。后者以校园时间为准，限定未来 3 小时，不能暂停或延长。短休和午休共用提示音偏好，默认静音，安静偏好和夜间静音优先。提示音依赖浏览器允许的前台音频播放，刷新、锁屏或后台运行时请另设系统闹钟。
+- 休息页可设每日收尾时间。收尾后的静音期内，未开始新任务时可从今天页撤销，原任务恢复到暂停状态。便签可修改或归档。只暂存入睡或醒来时间会保留一份本机草稿，补全并保存后才按醒来日计入周视图。
+- 对应 [规则测试](./tests/unit/stage4.test.ts) 和 [跨页测试](./tests/e2e/stage4.spec.ts)。体感计数和独立放松练习仍在后续计划内。
 
 ### 三个后续扩展
 

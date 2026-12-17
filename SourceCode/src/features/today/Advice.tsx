@@ -15,6 +15,7 @@ import type { Snapshot, Place } from '../../domain/model'
 import { places } from '../../domain/model'
 import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels, placeNames } from '../../ui/common'
+import { restRemaining, windDownDue } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
 import { Companion } from '../../ui/Campus'
 import { feelings, SwitchNote } from '../../ui/Feedback'
@@ -30,6 +31,13 @@ function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
   const view = selectAvatarView(state, now)
   if (path && activity) {
     const seconds = elapsed(activity.runningSpans, now)
+    if (activity.kind === 'nap' && restRemaining(activity, now) <= 0)
+      return {
+        title: '午休时间到了',
+        message: '起来了吗？核对实际休息时长再保存。',
+        cta: '返回活动',
+        to: path,
+      }
     if (activity.kind === 'break' && activity.plannedSec !== null && seconds >= activity.plannedSec)
       return {
         title: '离屏短休已到点',
@@ -64,6 +72,13 @@ function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
       cta: '记录睡眠',
       to: '/sleep',
     }
+  if (windDownDue(state, now))
+    return {
+      title: '到睡前收尾时间了',
+      message: state.preferences.closeTime + ' · 记下今天的进度，留给明天。',
+      cta: '睡前收尾',
+      to: '/wind-down',
+    }
 }
 
 type Kind = 'break' | 'walk' | 'other' | 'night'
@@ -75,7 +90,7 @@ function recommendation(
   answer?: string | null,
 ) {
   const hour = Number(timeOf(now).slice(0, 2))
-  const late = hour >= 22 || hour < 6
+  const late = !state.preferences.closeTime && (hour >= 22 || hour < 6)
   const next = pendingSwitch(state, place)
   const quiet = prefersQuiet(state, place)
   const movement = quiet || place === 'dorm' ? 'other' : 'walk'

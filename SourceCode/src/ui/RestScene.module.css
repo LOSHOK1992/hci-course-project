@@ -281,6 +281,64 @@
 .dark :focus-visible {
   outline-color: var(--gold);
 }
+.switches {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.switches button {
+  font-size: 14px;
+  background: var(--lilac);
+  color: var(--violet);
+  padding: 8px;
+}
+.switches button[aria-pressed='true'] {
+  background: var(--violet);
+  color: white;
+}
+.card summary {
+  cursor: pointer;
+  color: var(--violet);
+  font-weight: 650;
+}
+.card[open] summary {
+  margin-bottom: 12px;
+}
+.card button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.card input[type='checkbox'] {
+  width: 18px;
+  min-height: 18px;
+  height: 18px;
+  accent-color: var(--violet);
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  text-align: center;
+  font-size: clamp(10px, 3vw, 14px);
+  color: var(--violet);
+}
+.week small {
+  font-size: inherit;
+}
+.rail {
+  height: 76px;
+  width: 16px;
+  background: var(--lilac);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-end;
+  margin: 8px auto;
+}
+.rail span {
+  display: block;
+  width: 100%;
+  background: linear-gradient(#a8a3e9, var(--violet));
+  border-radius: 10px;
+}
 @media (max-width: 760px), (min-width: 901px) and (max-width: 1110px) {
   .links a {
     padding: 15px;

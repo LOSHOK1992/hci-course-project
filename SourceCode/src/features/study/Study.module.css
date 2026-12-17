@@ -243,3 +243,26 @@
 :global([data-reduced='true']) .card .start:hover {
   transform: none;
 }
+.options summary {
+  color: var(--main);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  padding-block: 9px;
+}
+.options .presets {
+  display: flex;
+  margin-top: 10px;
+}
+.options .presets button {
+  flex: 1;
+  min-width: 0;
+}
+.card .options .presets button[aria-pressed='true'] {
+  background: var(--soft);
+  color: var(--main);
+  box-shadow: inset 0 0 0 2px var(--main);
+}
+.card .options input[type='checkbox'] {
+  min-height: 0;
+}

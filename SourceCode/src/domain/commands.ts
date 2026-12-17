@@ -13,17 +13,20 @@ export type StudyCommand =
       choice: 'later' | 'defer' | 'mute' | 'walked' | 'studying' | 'skip'
     }
   | { type: 'backfillWalk'; breakId: string; seconds: number }
-  | { type: 'undoBreak'; breakId: string }
+  | { type: 'undoBreak'; breakId: string; confirmedRevision?: number }
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
-  | { type: 'logWalk'; start: number; end: number; place?: Place }
+  | { type: 'logWalk'; start: number; end: number; place?: Place; mergeId?: string }
   | {
       type: 'startActivity'
       kind: Activity['kind']
       plannedSec: number | null
       place?: Place
       before?: string
+      name?: string
+      deadline?: number
+      chime?: boolean
     }
   | { type: 'extendNap' | 'extendBreak'; activityId: string }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
@@ -35,9 +38,18 @@ export type MoveCommand =
       source: Activity['source']
       corrected: boolean
     }
-  | { type: 'editActivity'; activityId: string; seconds: number }
+  | {
+      type: 'editActivity'
+      activityId: string
+      seconds: number
+      count?: number | null
+      name?: string
+    }
 
 export type RestCommand =
+  | { type: 'undoClose'; windDownId: string }
+  | { type: 'editWindNote'; windDownId: string; note: string; archived: boolean }
+  | { type: 'saveDraft'; asleepAt?: number; awakeAt?: number }
   | { type: 'endQuiet'; windDownId: string }
   | { type: 'closeDay'; note: string; quietUntil: number }
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }

@@ -206,6 +206,19 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .hero[data-scene='break'][data-fade='true'] {
+    animation: restFade 2.4s 3s ease-in-out both;
+  }
+}
+@keyframes restFade {
+  from {
+    filter: brightness(1);
+  }
+  to {
+    filter: brightness(0.78);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
   .copy {
     animation: arrive 0.32s ease-out both;
   }
