@@ -52,7 +52,7 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
   )
 }
 
-export function Companion({ pose }: { pose?: 'study' | 'move' }) {
+export function Companion({ pose }: { pose?: 'study' | 'move' | 'sleepPrep' | 'idle' }) {
   const { state } = useApp()
   const [replay, setReplay] = useState(0)
   return (

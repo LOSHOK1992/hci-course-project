@@ -19,6 +19,7 @@ export type StudyCommand =
 export type MoveCommand =
   | { type: 'logWalk'; start: number; end: number }
   | { type: 'startActivity'; kind: Activity['kind']; plannedSec: number | null }
+  | { type: 'extendNap'; activityId: string }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
   | {
       type: 'confirmActivity'
@@ -31,6 +32,7 @@ export type MoveCommand =
   | { type: 'editActivity'; activityId: string; seconds: number }
 
 export type RestCommand =
+  | { type: 'endQuiet'; windDownId: string }
   | { type: 'closeDay'; note: string; quietUntil: number }
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
 

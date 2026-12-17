@@ -136,7 +136,7 @@ export function ConfirmButton({
     </>
   )
 }
-type AvatarProps = { pose?: 'study' | 'move' }
+type AvatarProps = { pose?: 'study' | 'move' | 'sleepPrep' | 'idle' }
 export function AvatarSlot({ pose }: AvatarProps) {
   const { state } = useApp()
   const enabled = state.preferences.showAvatar

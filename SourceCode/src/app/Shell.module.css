@@ -43,7 +43,7 @@
 .sidebar nav a:hover {
   background: #f1f7f4;
 }
-.sidebar nav a:global(.active) {
+.sidebar nav a[aria-current='page'] {
   color: var(--primary);
   background: #e3f4ed;
   font-weight: 700;
@@ -105,7 +105,7 @@
     padding: 6px;
     font-size: 12px;
   }
-  .sidebar nav a:global(.active) {
+  .sidebar nav a[aria-current='page'] {
     background: #e7f4e9;
   }
   .content {
@@ -126,4 +126,23 @@
   .content header {
     padding-right: 36px;
   }
+}
+
+/* Keep the area around the timer dim while a nap is in progress. */
+.shell:has([data-napping='true']) {
+  --night-bg: #222944;
+  --night-ink: #eeeefe;
+  --night-nav: #2e3759;
+  --night-active: #474f79;
+  background: var(--night-bg);
+}
+.shell:has([data-napping='true']) .sidebar {
+  background: var(--night-nav);
+  border-color: var(--night-active);
+}
+.shell:has([data-napping='true']) :is(.sidebar a, .local, .mobileSettings) {
+  color: var(--night-ink);
+}
+.shell:has([data-napping='true']) .sidebar nav a:is(:hover, [aria-current='page']) {
+  background: var(--night-active);
 }

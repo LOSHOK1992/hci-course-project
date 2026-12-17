@@ -529,3 +529,98 @@
     padding: 15px;
   }
 }
+
+.hero:is([data-scene='moonlake'], [data-scene='morning']) {
+  min-height: clamp(255px, 22vw, 306px);
+}
+.hero[data-scene='moonlake'] {
+  background: linear-gradient(150deg, #292f62, #454884 65%, #555e98);
+  color: var(--lamp);
+}
+.hero[data-scene='moonlake']::before {
+  background-image: url('./moonlake.svg');
+  mask-image: linear-gradient(90deg, transparent 26%, black 52%);
+}
+.hero[data-scene='moonlake']::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: min(14%, 112px);
+  aspect-ratio: 1;
+  right: 36%;
+  top: 4%;
+  background: url('./crescent.svg') center/contain no-repeat;
+}
+.hero[data-scene='moonlake'] .chip {
+  background: #ffffff24;
+  color: var(--lamp);
+}
+.hero[data-scene='moonlake'] :focus-visible {
+  outline-color: var(--lamp);
+}
+.hero:is([data-scene='moonlake'], [data-scene='morning']) .companion {
+  width: min(22%, 202px);
+  right: 5%;
+  bottom: 5%;
+}
+.hero[data-dim='true']::before {
+  opacity: 0.55;
+  animation: none;
+}
+.hero[data-dim='true'] .companion {
+  filter: brightness(0.82);
+}
+.hero[data-dim='true'] .time {
+  margin: 6px 0;
+}
+@media (max-width: 650px) {
+  .hero:is([data-scene='moonlake'], [data-scene='morning']) {
+    min-height: 245px;
+    padding: 18px;
+  }
+  .hero[data-scene='moonlake']::before {
+    background-size: 110% 82%;
+    background-position: 85% bottom;
+    mask-image:
+      linear-gradient(transparent 18%, black 47%),
+      radial-gradient(ellipse 74% 48% at 11% 4%, transparent 67%, black 100%);
+    mask-composite: intersect;
+  }
+  .hero[data-scene='moonlake']::after {
+    width: min(25%, 85px);
+    top: 8%;
+    right: 14%;
+  }
+  .hero:is([data-scene='moonlake'], [data-scene='morning']) .copy {
+    padding: 0;
+  }
+  .hero[data-scene='moonlake'] .copy {
+    width: 67%;
+  }
+  .hero[data-scene='moonlake'] .chip {
+    padding-inline: 10px;
+  }
+  .hero:is([data-scene='moonlake'], [data-scene='morning']) .companion {
+    width: min(40%, 155px);
+    right: 3%;
+    bottom: 3%;
+  }
+  .hero[data-dim='true'] .copy p {
+    font-size: 14px;
+  }
+  .hero[data-dim='true']::before {
+    opacity: 0.34;
+  }
+}
+@media (max-width: 370px) {
+  .hero:is([data-scene='moonlake'], [data-scene='morning']) {
+    min-height: 225px;
+    padding: 15px;
+  }
+  .hero[data-scene='moonlake'] .copy {
+    width: 70%;
+  }
+  .hero[data-scene='moonlake'] .copy :where(h2) {
+    font-size: 21px;
+  }
+}

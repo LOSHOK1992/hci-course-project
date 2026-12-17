@@ -173,13 +173,19 @@ function ProgressNote() {
   const navigate = useNavigate()
   const last = state.windDowns[0]
   if (
-    !last?.studyId ||
+    !last ||
+    (!last.studyId && !last.note.trim()) ||
     activePath(state) ||
-    state.studies.some((study) => study.previousId === last.studyId)
+    (last.studyId && state.studies.some((study) => study.previousId === last.studyId))
   )
     return null
   const previous = state.studies.find((v) => v.id === last.studyId)
-  if (!previous) return null
+  if (!previous)
+    return (
+      <div className={styles.note}>
+        <span className={styles.progress}>给明天的便签 · {last.note}</span>
+      </div>
+    )
   return (
     <div className={styles.note}>
       <span className={styles.progress}>上次进度 · {last.note || previous.title}</span>

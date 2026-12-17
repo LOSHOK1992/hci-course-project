@@ -3,10 +3,19 @@ import type { Snapshot } from '../model'
 import { currentActivity, currentStudy } from '../selectors'
 import { finish, meta, touch } from './shared'
 
-export function overlapsSleep(s: Snapshot, start: number, end: number, exclude?: string) {
-  return s.sleep.some((r) => r.id !== exclude && r.asleepAt < end && start < r.awakeAt)
+export function overlappingSleep(s: Snapshot, start: number, end: number, exclude?: string) {
+  return s.sleep.find((r) => r.id !== exclude && r.asleepAt < end && start < r.awakeAt)
 }
 export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
+  if (c.type === 'endQuiet') {
+    const last = s.windDowns[0]
+    if (last && last.id === c.windDownId && last.quietUntil > stamp.now) {
+      last.quietUntil = stamp.now
+      last.undoneAt = stamp.now
+      touch(last, stamp.now)
+    }
+    return
+  }
   if (c.type === 'closeDay') {
     if (currentActivity(s) || c.quietUntil <= stamp.now) return
     const study = currentStudy(s)
@@ -27,7 +36,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     !Number.isFinite(c.asleepAt) ||
     !Number.isFinite(c.awakeAt) ||
     c.asleepAt >= c.awakeAt ||
-    overlapsSleep(s, c.asleepAt, c.awakeAt, c.recordId)
+    overlappingSleep(s, c.asleepAt, c.awakeAt, c.recordId)
   )
     return
   const existing = s.sleep.find((r) => r.id === c.recordId)

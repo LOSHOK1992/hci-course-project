@@ -5,8 +5,10 @@ import { Lake, MoveProgress } from './Lake'
 import styles from './Move.module.css'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, isMove } from '../../domain/selectors'
-import { elapsed } from '../../domain/time'
-import { Page, Missing, TimerCard, labels } from '../../ui/common'
+import { elapsed, timeOf, timerText } from '../../domain/time'
+import { Page, Missing, labels } from '../../ui/common'
+import { RestScene } from '../../ui/RestScene'
+import restStyles from '../../ui/RestScene.module.css'
 import { BreakTimer } from '../../ui/BreakTimer'
 
 export { Move } from './Move'
@@ -77,14 +79,15 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const [settle, setSettle] = useState(false)
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to={mode === 'nap' ? '/rest' : '/today'} />
-  const Timer = mode === 'break' ? BreakTimer : TimerCard
+  const nap = mode === 'nap'
   const moving = isMove(activity)
   const seconds = elapsed(activity.runningSpans, now)
   const remaining = (activity.plannedSec ?? 0) - seconds
   const active = activity.status === 'active'
   const back = study ? '/study/' + study.id : '/today'
+  const buttons = moving ? styles.buttons : nap ? restStyles.buttons : 'row'
   const controls = !settle && (
-    <div className={moving ? styles.buttons : 'row'}>
+    <div className={buttons}>
       <button
         className={moving ? '' : 'secondary'}
         onClick={() => send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })}
@@ -106,7 +109,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   )
   const review = settle && (
     <form
-      className={moving ? styles.card : 'panel'}
+      className={moving ? styles.card : nap ? restStyles.card : 'panel'}
       onSubmit={(e) => {
         e.preventDefault()
         const data = new FormData(e.currentTarget)
@@ -123,7 +126,8 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
         navigate(back, { replace: true })
       }}
     >
-      <h2>核对记录</h2>
+      <h2>{nap ? '核对午休记录' : '核对记录'}</h2>
+      {nap && <p>计划午休 {Number(activity.plannedSec) / 60} 分钟，可按实际休息时长修改。</p>}
       {moving && <MoveProgress activity={activity} seconds={seconds} review />}
       <div className={moving ? styles.fields : undefined}>
         <label>
@@ -132,7 +136,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
         </label>
         {moving && <CountField activityId={id} />}
       </div>
-      <div className={moving ? styles.buttons : 'row'}>
+      <div className={buttons}>
         <button>保存记录</button>
         <button className="secondary" type="button" onClick={() => setSettle(false)}>
           返回计时
@@ -168,14 +172,57 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
         {links}
       </Lake>
     )
+  if (nap) {
+    const done = remaining <= 0
+    const planned = activity.plannedSec ?? 0
+    const heading = settle
+      ? '本次已休息'
+      : done
+        ? '时间到了，慢慢起身'
+        : active
+          ? '午休中'
+          : '已暂停'
+    return (
+      <RestScene
+        napping={!settle}
+        now={now}
+        title="午休"
+        heading={heading}
+        seconds={settle ? seconds : Math.max(0, remaining)}
+      >
+        {review || (
+          <section className={restStyles.dark}>
+            <div className={restStyles.line}>
+              <strong>已休息 {timerText(seconds)}</strong>
+              {active && !done && <span>预计 {timeOf(now + remaining * 1000)} 结束</span>}
+            </div>
+            <progress max={planned || 1} value={Math.min(planned, seconds)} aria-label="午休进度" />
+            {controls}
+            {Math.max(planned, seconds) <= 175 * 60 && (
+              <button
+                className={restStyles.extend}
+                onClick={() => send({ type: 'extendNap', activityId: id })}
+              >
+                再休息 5 分钟
+              </button>
+            )}
+          </section>
+        )}
+        {links}
+      </RestScene>
+    )
+  }
   return (
     <Page title={labels[activity.kind]}>
-      <Timer title={remaining <= 0 ? '计时已结束' : '剩余时间'} seconds={Math.max(remaining, 0)}>
+      <BreakTimer
+        title={remaining <= 0 ? '计时已结束' : '剩余时间'}
+        seconds={Math.max(remaining, 0)}
+      >
         <p>
           计划 {Number(activity.plannedSec) / 60} 分钟 · {active ? '计时中' : '已暂停'}
         </p>
         {controls}
-      </Timer>
+      </BreakTimer>
       {review}
       {links}
     </Page>

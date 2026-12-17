@@ -109,7 +109,7 @@ export function SettingsPage() {
             checked={prefs.showAvatar}
             onChange={(e) => send({ type: 'preferences', patch: { showAvatar: e.target.checked } })}
           />
-          在首页显示杉团（学习、运动页同步）
+          在首页显示杉团（学习、运动、休息页同步）
         </label>
       </section>
       <section className="panel">

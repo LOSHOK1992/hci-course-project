@@ -1,4 +1,4 @@
-import { HashRouter, NavLink, Route, Routes, Navigate, Link } from 'react-router-dom'
+import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
 import { AppProvider } from './state'
 import { createServices } from './services'
@@ -18,6 +18,22 @@ const entries = [
   ['/rest', '休息', Moon],
   ['/settings', '设置', Settings],
 ] as const
+function Navigation() {
+  const { pathname } = useLocation()
+  const section = pathname.split('/')[1]
+  const active = ['nap', 'wind-down', 'sleep'].includes(section ?? '') ? '/rest' : '/' + section
+  return (
+    <nav aria-label="主导航">
+      {entries.map(([to, label, Icon]) => (
+        <Link key={to} to={to} aria-current={active === to ? 'page' : undefined}>
+          <Icon size={21} />
+          {label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
 export default function App({ services = defaults }) {
   return (
     <AppProvider services={services}>
@@ -28,14 +44,7 @@ export default function App({ services = defaults }) {
               <img src={logo} width="36" height="38" alt="" />
               校园健康管家
             </Link>
-            <nav aria-label="主导航">
-              {entries.map(([to, label, Icon]) => (
-                <NavLink key={to} to={to}>
-                  <Icon size={21} />
-                  {label}
-                </NavLink>
-              ))}
-            </nav>
+            <Navigation />
             <div className={styles.local}>
               <ShieldCheck size={17} /> 数据仅保存在本机
             </div>

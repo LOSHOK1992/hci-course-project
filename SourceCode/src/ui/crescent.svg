@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="248 18 126 126">
+  <path id="star" d="M339 54Q340 65 348 66Q340 67 339 78Q338 67 330 66Q338 65 339 54" fill="#fff5be"/>
+  <circle cx="311" cy="81" r="63" fill="#fff8ba" opacity=".07"/>
+  <circle cx="311" cy="81" r="50" fill="#fff6c0" opacity=".1"/>
+  <path d="M314 42a39 39 0 1 0 34 56a36 36 0 0 1-34-56Z" fill="#fff3b9"/>
+</svg>
