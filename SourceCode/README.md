@@ -1,4 +1,4 @@
-# 校园健康管家 · 四人协作开发指南
+# 校园健康管家 · 前端开发指南
 
 这里是 [v0.3 开发基线](../校园全天候健康管家-开发基线-v0.3.md) 的前端工程。目标是让四个模块能独立编写、共用记录并一起回归测试。当前包含可操作的基础流程，[完整功能清单](../校园全天候健康管家-功能清单-v0.3.md) 中还有未实现的交互。
 
@@ -28,18 +28,18 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 
 当前锁文件对应 React / React DOM 19.3.1、React Router DOM 7.18.8、TypeScript 5.9.3、Vite 7.3.8、Zod 4.6.7、Vitest 4.1.12、Playwright 1.66.0。依赖变化以 `package-lock.json` 为准，更新依赖时同时提交清单和锁文件。图表与姿态识别库等到相应功能开始时再安装。
 
-## 并行开发入口
+## 四个模块的开发入口
 
-沿用基线中的建议分工。每人从自己的 `features` 目录和同名规则文件开始。新组件、局部 CSS Modules 和模块测试放在各自目录，减少对公共文件的同时修改。
+索南尖措负责全部代码和自动化测试，其余成员通过原型、需求和评估记录参与迭代。具体安排见 [四人分工与交付计划](../校园全天候健康管家-四人分工与交付计划.md)。下表按模块定位源码。
 
-| 负责人 | 页面与路由 | 业务规则 | 可以接着做的第一件事 |
-| --- | --- | --- | --- |
-| 索南尖措 | [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈以及 H03 前后感受回顾 |
-| 要一凡 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
-| 杨宇航 | [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
-| 王蓉 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
+| 页面与路由 | 业务规则 | 可以接着做的第一件事 |
+| --- | --- | --- |
+| [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈以及 H03 前后感受回顾 |
+| [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
+| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
+| [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
 
-`#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更和相邻模块负责人一起核对。
+`#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更后检查受影响的跨页流程。
 
 ## 公共模块的用法
 
