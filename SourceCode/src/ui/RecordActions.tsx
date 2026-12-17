@@ -14,10 +14,19 @@ export function useRecordReturn() {
   const navigate = useNavigate()
   const { state } = useLocation()
   return (id: string, action: 'updated' | 'deleted') =>
-    navigate(state?.panel === 'archive' ? '/settings' : '/today', {
-      replace: true,
-      state: { panel: state?.panel ?? 'recent', recordId: id, action },
-    })
+    navigate(
+      state?.panel === 'trends'
+        ? '/today/trends' + (state.search || '')
+        : state?.panel === 'goal'
+          ? '/move'
+          : state?.panel === 'archive'
+            ? '/settings'
+            : '/today',
+      {
+        replace: true,
+        state: { panel: state?.panel ?? 'recent', recordId: id, action },
+      },
+    )
 }
 
 export function DeleteRecord({ record }: { record: Activity | SleepRecord }) {

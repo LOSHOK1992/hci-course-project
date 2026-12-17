@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlarmClock,
   ArrowLeft,
@@ -258,6 +258,13 @@ export function Rest() {
           <ChevronRight size={18} />
         </Link>
       </div>
+      {!activity && (
+        <Link className={styles.breathe} to="/rest/breathe">
+          <span>呼吸引导</span>
+          <small>先试一个周期</small>
+          <ChevronRight size={18} />
+        </Link>
+      )}
       <CloseSchedule />
       <SleepWeek now={now} />
       {(naps.length > 0 || state.sleep.length > 0) && (
@@ -379,6 +386,12 @@ export function WindDown() {
           </div>
         </form>
       )}
+      {quiet && !currentActivity(state) && (
+        <Link className={styles.breathe} to="/rest/breathe" state={{ windDown: true }}>
+          呼吸引导 · 静音放松
+          <ChevronRight size={18} />
+        </Link>
+      )}
       <Back />
     </RestScene>
   )
@@ -398,6 +411,9 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const now = useNow()
   const back = useRecordReturn()
   const navigate = useNavigate()
+  const origin = useLocation().state
+  const requested = campusTime(origin?.date + 'T07:00')
+  const initialDay = Number.isFinite(requested) ? requested : now
   const draft = !record ? state.sleepDraft : undefined
   const [from, setFrom] = useState(() =>
     record
@@ -406,7 +422,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         ? draft.asleepAt
           ? localInput(draft.asleepAt)
           : ''
-        : dayKey(now - day) + 'T23:00',
+        : dayKey(initialDay - day) + 'T23:00',
   )
   const [to, setTo] = useState(() =>
     record
@@ -415,7 +431,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         ? draft.awakeAt
           ? localInput(draft.awakeAt)
           : ''
-        : dayKey(now) + 'T07:00',
+        : dayKey(initialDay) + 'T07:00',
   )
   const start = campusTime(from)
   const end = campusTime(to)
@@ -562,7 +578,11 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         </div>
       </form>
       {record && <DeleteRecord record={record} />}
-      <Back />
+      {origin?.panel === 'trends' ? (
+        <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
+      ) : (
+        <Back />
+      )}
     </RestScene>
   )
 }

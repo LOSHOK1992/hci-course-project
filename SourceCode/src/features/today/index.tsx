@@ -13,6 +13,7 @@ export { Today } from './Today'
 
 export function Records() {
   const { id } = useParams()
+  const origin = useLocation().state
   const { state, send } = useApp()
   const back = useRecordReturn()
   const a = state.activities.find((v) => v.id === id)
@@ -84,7 +85,15 @@ export function Records() {
         <button>保存更正</button>
       </form>
       <DeleteRecord record={a} />
-      <Link to="/today">返回今天</Link>
+      {origin?.panel === 'trends' ? (
+        <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
+      ) : origin?.panel === 'goal' ? (
+        <Link to="/move" state={{ panel: 'goal' }}>
+          返回本周目标
+        </Link>
+      ) : (
+        <Link to="/today">返回今天</Link>
+      )}
     </Page>
   )
 }

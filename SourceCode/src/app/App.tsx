@@ -7,6 +7,8 @@ import { Today, Records, SettingsPage } from '../features/today'
 import { UndoNotice } from '../features/today/Overview'
 import { Study, StudySession } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
+import { Breathing } from '../features/rest/Breathing'
+import { Trends } from '../features/today/Trends'
 import { Rest, WindDown, Sleep } from '../features/rest'
 import logo from '../ui/mark.svg'
 import styles from './Shell.module.css'
@@ -58,6 +60,8 @@ export default function App({ services = defaults }) {
             <SessionNotice />
             <Routes>
               <Route path="/today" element={<Today />} />
+              <Route path="/today/trends" element={<Trends />} />
+              <Route path="/rest/breathe" element={<Breathing />} />
               <Route path="/records/:id" element={<Records />} />
               <Route path="/move/records/:id" element={<Records />} />
               <Route path="/rest/records/:id" element={<Records />} />

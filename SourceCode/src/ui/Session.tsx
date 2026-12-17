@@ -15,18 +15,19 @@ export function enableChime() {
     /* Visual prompts remain available. */
   }
 }
-function playChime() {
-  if (!sound || sound.state !== 'running') return
+export function playChime(frequency = 660) {
+  if (!sound || sound.state !== 'running' || document.hidden) return false
   const tone = sound.createOscillator()
   const volume = sound.createGain()
   const at = sound.currentTime
-  tone.frequency.value = 660
+  tone.frequency.value = frequency
   volume.gain.setValueAtTime(0, at)
   volume.gain.linearRampToValueAtTime(0.08, at + 0.03)
   volume.gain.exponentialRampToValueAtTime(0.0001, at + 0.7)
   tone.connect(volume).connect(sound.destination)
   tone.start(at)
   tone.stop(at + 0.75)
+  return true
 }
 export function RestSound() {
   const { state, send, place } = useApp()

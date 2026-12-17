@@ -1,3 +1,4 @@
+import { saveFatigue } from './fatigue'
 import type { StudyCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
 import { currentStudy, currentActivity, currentReminder } from '../selectors'
@@ -33,6 +34,9 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   if (!study || currentActivity(s) || ('studyId' in c && c.studyId !== study.id)) return
   const running = s.runtime.activeRef?.kind === 'study'
   switch (c.type) {
+    case 'recordFatigue':
+      if (running) saveFatigue(s, study.id, c.tags, stamp)
+      break
     case 'pauseStudy':
       if (running) pause(s, study, now)
       break

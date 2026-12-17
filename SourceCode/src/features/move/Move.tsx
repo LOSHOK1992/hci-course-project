@@ -16,6 +16,7 @@ import {
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
 import { ConfirmButton, labels, Ongoing, placeNames } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
+import { WeeklyGoal } from './WeeklyGoal'
 import { Lake } from './Lake'
 import styles from './Move.module.css'
 import { SportIcon } from './SportIcon'
@@ -278,8 +279,15 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
 function WalkForm({ now, back }: { now: number; back: () => void }) {
   const { state, send, place } = useApp()
   const navigate = useNavigate()
-  const [from, setFrom] = useState(() => localInput(now - 300000))
-  const [to, setTo] = useState(() => localInput(now))
+  const origin = useLocation().state
+  const requested = campusTime(origin?.date + 'T12:00')
+  const initialEnd = Number.isFinite(requested) && requested < now ? requested : now
+  const [from, setFrom] = useState(() => localInput(initialEnd - 300000))
+  const [to, setTo] = useState(() => localInput(initialEnd))
+  const finish = (feedbackId: string) =>
+    origin?.panel === 'trends'
+      ? navigate('/today/trends' + origin.search, { replace: true, state: { feedbackId } })
+      : navigate('/today', { state: { feedbackId } })
   const start = campusTime(from)
   const end = campusTime(to)
   const issue = walkIssue(state, start, end, now)
@@ -305,7 +313,7 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
         e.preventDefault()
         if (issue) return
         const id = send({ type: 'logWalk', start, end, place })
-        navigate('/today', { state: { feedbackId: 'a-' + id } })
+        finish('a-' + id)
       }}
     >
       <div className={styles.fields}>
@@ -362,7 +370,7 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
               }
               confirm={() => {
                 send({ type: 'logWalk', start, end, place, mergeId: merged.row.id })
-                navigate('/today', { state: { feedbackId: merged.row.id } })
+                finish(merged.row.id)
               }}
             />
           )}
@@ -416,7 +424,8 @@ function TodayMoves({ now }: { now: number }) {
 export function Move() {
   const { state, place } = useApp()
   const now = useNow()
-  const [log, setLog] = useState(false)
+  const origin = useLocation().state
+  const [log, setLog] = useState(origin?.panel === 'trends')
   const active = currentActivity(state)
   if (active && isMove(active)) return <Navigate replace to={'/move/' + active.id} />
   const quiet = place === 'dorm' || prefersQuiet(state, place)
@@ -439,7 +448,12 @@ export function Move() {
             <Setup quiet={quiet} onWalk={() => setLog(true)} />
           )}
           <Ongoing />
-          {!log && <TodayMoves now={now} />}
+          {!log && (
+            <>
+              <WeeklyGoal now={now} />
+              <TodayMoves now={now} />
+            </>
+          )}
         </>
       )}
     </Lake>

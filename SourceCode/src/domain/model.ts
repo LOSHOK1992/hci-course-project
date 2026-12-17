@@ -68,10 +68,19 @@ const windDown = entity.extend({
 const sleep = entity
   .extend({ asleepAt: instant, awakeAt: instant, status: z.literal('confirmed') })
   .refine((s) => s.awakeAt > s.asleepAt)
+export const fatigueLabels = ['眼睛疲劳', '肩颈不适', '注意力下降'] as const
+export type FatigueLabel = (typeof fatigueLabels)[number]
+const goal = z.object({
+  unit: z.enum(['count', 'minutes']),
+  target: z.number().int().positive().max(10080),
+  startsOn: instant,
+})
+export type Goal = z.infer<typeof goal>
 const checkIn = entity.extend({
+  studyId: id.optional(),
   activityId: id.optional(),
   sleepId: id.optional(),
-  phase: z.enum(['before', 'after', 'daily']),
+  phase: z.enum(['before', 'after', 'daily', 'study']),
   tags: z.array(z.string()),
   answer: z.string().nullable(),
   recordedAt: instant,
@@ -89,6 +98,9 @@ export const snapshotSchema = z
     sleep: z.array(sleep),
     sleepDraft: z.object({ asleepAt: instant.optional(), awakeAt: instant.optional() }).optional(),
     checkIns: z.array(checkIn),
+    movementGoal: z
+      .object({ current: goal, next: goal.optional(), paused: z.boolean() })
+      .optional(),
     preferences: z.object({
       intervalSec: seconds.min(60),
       quietPlaces: z.array(z.enum(places)),

@@ -81,6 +81,7 @@ export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
   if (existing) {
     if (existing.answer === answer) return
     existing.answer = answer
+    if (c.phase === 'before') existing.tags = []
     if (c.phase === 'daily') existing.recordedAt = stamp.now
     touch(existing, stamp.now)
   } else

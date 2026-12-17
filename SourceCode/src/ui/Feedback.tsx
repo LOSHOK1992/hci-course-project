@@ -31,11 +31,17 @@ export const feelings = [
 const outcomes = ['舒服些了', '没变化', '更累了', '不确定']
 const icons = [Smile, Meh, Frown, CircleHelp]
 
-function Choices({
+export function Choices({
+  options,
+  selected,
+  group,
   after = false,
   value,
   choose,
 }: {
+  options?: readonly string[]
+  selected?: readonly string[]
+  group?: string
   after?: boolean
   value?: string | null
   choose: (answer: string) => void
@@ -43,16 +49,16 @@ function Choices({
   return (
     <div
       role="group"
-      aria-label={after ? '活动后的感受' : '活动前的感受'}
+      aria-label={group ?? (after ? '活动后的感受' : '活动前的感受')}
       className={styles.options}
     >
-      {(after ? outcomes : feelings).map((answer, index) => {
+      {(options ?? (after ? outcomes : feelings)).map((answer, index) => {
         const Icon = after ? icons[index] : undefined
         return (
           <button
             type="button"
             key={answer}
-            aria-pressed={value === answer}
+            aria-pressed={selected ? selected.includes(answer) : value === answer}
             onClick={() => choose(answer)}
           >
             {Icon && <Icon size={19} aria-hidden="true" />}
@@ -61,6 +67,32 @@ function Choices({
         )
       })}
     </div>
+  )
+}
+export function FatigueHistory({ studyId }: { studyId?: string }) {
+  const { state } = useApp()
+  const rows = state.checkIns.filter((c) => c.studyId && (!studyId || c.studyId === studyId))
+  if (!rows.length) return null
+  return (
+    <details className={styles.history}>
+      <summary>学习自评 · {rows.length} 条</summary>
+      {rows.map((row) => {
+        const study = state.studies.find((s) => s.id === row.studyId)
+        const after =
+          row.activityId &&
+          state.checkIns.find((c) => c.activityId === row.activityId && c.phase === 'after')
+        return (
+          <p key={row.id}>
+            <time>
+              {dayKey(row.recordedAt).slice(5)} {timeOf(row.recordedAt)}
+            </time>{' '}
+            · {!studyId && study?.title + ' · '}
+            {row.answer}
+            {after && ' → ' + after.answer}
+          </p>
+        )
+      })}
+    </details>
   )
 }
 
@@ -253,7 +285,7 @@ export function FeedbackPrompt() {
     <ActivityFeedback
       key={activity.id}
       activity={activity}
-      dismiss={() => navigate(location.pathname, { replace: true })}
+      dismiss={() => navigate(location.pathname + location.search, { replace: true })}
     />
   )
 }

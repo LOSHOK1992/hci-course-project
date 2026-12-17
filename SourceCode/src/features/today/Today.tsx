@@ -13,7 +13,7 @@ import book from './art/book.svg'
 import shoe from './art/shoe.svg'
 import moon from './art/moon.svg'
 import styles from './Today.module.css'
-import { FeedbackPrompt, feelings } from '../../ui/Feedback'
+import { FatigueHistory, FeedbackPrompt, feelings } from '../../ui/Feedback'
 
 type Summary = ReturnType<typeof dailySummary>
 const shortcuts = [
@@ -42,6 +42,7 @@ function StudySummary() {
         {breaks.length} 次
       </p>
       {study.note && <p>离开前的进度 · {study.note}</p>}
+      <FatigueHistory studyId={study.id} />
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import { saveFatigue } from './fatigue'
+import { startOfWeek, goalsAt, dayMs } from '../selectors/progress'
 import type { MoveCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
 import { currentStudy, currentActivity, mergeWalk, walkIssue } from '../selectors'
@@ -9,6 +11,28 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const { now } = stamp
   const study = currentStudy(s)
   const active = currentActivity(s)
+  if (c.type === 'setGoal' || c.type === 'pauseGoal' || c.type === 'cancelNextGoal') {
+    const goals = goalsAt(s, now)
+    if (c.type === 'setGoal') {
+      const { unit, target } = c.goal
+      if (!Number.isInteger(target) || target < 1 || target > (unit === 'count' ? 1000 : 10080))
+        return
+      const startsOn = startOfWeek(now)
+      if (c.nextWeek) {
+        if (goals)
+          s.movementGoal = { ...goals, next: { unit, target, startsOn: startsOn + 7 * dayMs } }
+      } else
+        s.movementGoal = {
+          ...goals,
+          current: { unit, target, startsOn },
+          paused: goals?.paused ?? false,
+        }
+    } else if (goals) {
+      if (c.type === 'pauseGoal') s.movementGoal = { ...goals, paused: c.paused }
+      else s.movementGoal = { current: goals.current, paused: goals.paused }
+    }
+    return
+  }
   if (c.type === 'logWalk') {
     if (active) return
     if (c.mergeId) {
@@ -83,7 +107,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       corrected: false,
     })
     s.runtime.activeRef = { kind: 'activity', id: a.id }
-    if (c.before)
+    if (study && c.fatigue) saveFatigue(s, study.id, c.fatigue, stamp, a.id)
+    else if (c.before)
       todayRule(s, { type: 'checkIn', activityId: a.id, phase: 'before', answer: c.before }, stamp)
     return
   }

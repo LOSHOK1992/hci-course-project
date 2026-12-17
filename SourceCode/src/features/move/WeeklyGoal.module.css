@@ -1,0 +1,79 @@
+.goal,
+.edit,
+.list {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.goal {
+  background: white;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  padding: 16px clamp(14px, 2vw, 24px);
+  scroll-margin-bottom: 90px;
+}
+.goal h2 svg {
+  color: #bc5926;
+}
+.bar,
+.bar span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.goal button {
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.progress {
+  display: grid;
+  text-align: left;
+  background: #fff4e9;
+  color: #893d1f;
+  gap: 8px;
+  justify-content: stretch;
+}
+.progress:hover {
+  background: #ffe9d0;
+}
+.progress b {
+  font-size: 18px;
+}
+.progress progress {
+  width: 100%;
+  accent-color: #bc5926;
+}
+.switches,
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.stepper {
+  grid-template-columns: 44px 1fr 44px;
+}
+.stepper input {
+  min-width: 0;
+  text-align: center;
+}
+.edit select {
+  width: 100%;
+  border: 1px solid var(--edge);
+  background: #fafcfa;
+  border-radius: 12px;
+  padding: 10px;
+  color: inherit;
+}
+.switches button[aria-pressed='false'],
+.stepper button {
+  background: #fff4e9;
+  color: #913f1d;
+}
+.list a {
+  border-bottom: 1px solid var(--edge);
+  padding: 8px 0;
+}

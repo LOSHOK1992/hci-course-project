@@ -190,6 +190,9 @@ export function Footprints({ summary, now }: { summary: Summary; now: number }) 
     <section className={styles.box} ref={panel}>
       <div className={styles.bar}>
         <h2>今天的足迹</h2>
+        <Link className={styles.add} to="/today/trends">
+          健康趋势
+        </Link>
         <Link className={styles.add} to="/sleep">
           <Plus size={15} />
           补记睡眠
