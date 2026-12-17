@@ -2,6 +2,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useApp } from '../../app/state'
 import { dayKey } from '../../domain/time'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
+import { ActivityFeedback, SwitchNote } from '../../ui/Feedback'
+import { places } from '../../domain/model'
 export { Today } from './Today'
 
 export function Records() {
@@ -9,7 +11,7 @@ export function Records() {
   const { state, send } = useApp()
   const navigate = useNavigate()
   const a = state.activities.find((v) => v.id === id)
-  if (!a) return <Missing to="/today" />
+  if (!a || a.status !== 'confirmed') return <Missing to="/today" />
   const b = state.breaks.find((b) => b.id === a.breakId)
   const max =
     b?.mode === 'backfill'
@@ -17,6 +19,7 @@ export function Records() {
       : 86400
   return (
     <Page title="活动明细">
+      <ActivityFeedback key={a.id} activity={a} />
       <form
         className="panel"
         onSubmit={(e) => {
@@ -65,6 +68,9 @@ export function SettingsPage() {
     <Page title="设置">
       <section className="panel">
         <h2>提醒与显示</h2>
+        {[undefined, ...places].map((place) => (
+          <SwitchNote key={place ?? 'none'} place={place} />
+        ))}
         <label>
           默认休息间隔（分钟）
           <input

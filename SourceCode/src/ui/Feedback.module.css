@@ -1,0 +1,177 @@
+.card,
+.before {
+  --accent: #146952;
+  --wash: #eef7ef;
+  container-type: inline-size;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.card {
+  border-radius: 22px;
+  border: 1px solid #dce6df;
+  padding: 15px clamp(14px, 2vw, 24px) 18px;
+  background: #fff;
+  box-shadow: 0 5px 18px #20413106;
+}
+.card[data-kind='nap'] {
+  --accent: #524a8a;
+  --wash: #f2f0fc;
+}
+.card[data-kind='break'] {
+  --accent: #795121;
+  --wash: #fff5df;
+}
+.card,
+.before {
+  scroll-margin-bottom: calc(98px + env(safe-area-inset-bottom));
+}
+.bar,
+.change,
+.saved {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.bar,
+.change {
+  justify-content: space-between;
+}
+.bar h2 {
+  font-size: 18px;
+  color: var(--accent);
+}
+.saved {
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 600;
+}
+.before .toggle,
+.card .link,
+.change .link,
+.before .link {
+  background: none;
+  color: var(--accent, #146952);
+  padding: 4px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+}
+.before .toggle {
+  background: var(--wash);
+  padding-inline: 12px;
+  gap: 6px;
+}
+.toggle span {
+  margin-left: auto;
+  font-weight: 500;
+}
+.toggle[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.pair,
+.options {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.pair {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.pair .phase {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 14px;
+  gap: 4px;
+  padding: 10px 14px;
+  font-weight: 500;
+}
+.phase time {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.phase svg {
+  vertical-align: middle;
+}
+:is(.before, .card) .options button,
+.card .swap {
+  color: var(--accent);
+  background: var(--wash);
+  padding: 9px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  gap: 5px;
+  border-radius: 14px;
+  min-height: 46px;
+}
+.card .swap {
+  padding-inline: 14px;
+  font-size: 14px;
+}
+:is(.before, .card) .options button[aria-pressed='true'],
+.card .swap:hover,
+.before .toggle:hover {
+  background: var(--accent);
+  color: white;
+}
+@media (hover: hover) {
+  :is(.before, .card) .options button[aria-pressed='false']:hover {
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+.card .link:hover,
+.change .link:hover,
+.before .link:hover,
+.phase:hover {
+  text-decoration: underline;
+}
+.change {
+  background: #f0f7ed;
+  padding: 8px 14px;
+  border-radius: 14px;
+}
+.change p {
+  flex: 1 1 220px;
+  color: #245840;
+}
+@container (max-width: 450px) {
+  .options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(.before, .card) .options button {
+    font-size: 14px;
+  }
+  .bar h2 {
+    font-size: 16px;
+  }
+  .phase time {
+    display: block;
+  }
+}
+@container (max-width: 255px) {
+  .before .toggle {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+  .before .toggle svg:first-child {
+    display: none;
+  }
+  .options button {
+    flex-direction: column;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :global([data-reduced='false']) .saved {
+    animation: appear 240ms ease-out;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

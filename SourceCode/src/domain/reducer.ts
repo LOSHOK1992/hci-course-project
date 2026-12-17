@@ -41,6 +41,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
       break
     case 'preferences':
     case 'checkIn':
+    case 'tryAnother':
       todayRule(draft, c, stamp)
       break
     default: {

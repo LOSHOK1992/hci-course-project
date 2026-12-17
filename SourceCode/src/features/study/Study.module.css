@@ -12,6 +12,9 @@
 .pair {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.pair > :nth-child(3) {
+  grid-column: 1 / -1;
+}
 .card {
   position: relative;
   align-content: start;
@@ -116,12 +119,12 @@
     transform 0.16s ease;
   color: var(--main);
 }
-.card button:not(:global(.secondary), .text, .presets button),
+.card button:not(:global(.secondary), .text, .presets button, [data-feelings] button),
 .folded button {
   background: var(--main);
   color: var(--paper);
 }
-.card button:not(:global(.secondary), .text, .presets button):hover,
+.card button:not(:global(.secondary), .text, .presets button, [data-feelings] button):hover,
 .folded button:hover {
   background: var(--strong);
 }

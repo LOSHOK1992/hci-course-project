@@ -19,6 +19,7 @@ import { overlappingSleep } from '../../domain/rules/rest'
 import type { SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
+import { BeforeFeeling } from '../../ui/Feedback'
 import { RestScene } from '../../ui/RestScene'
 import styles from '../../ui/RestScene.module.css'
 import lamp from './lamp.svg'
@@ -31,6 +32,7 @@ function when(now: number, at: number) {
 
 function NapSetup({ now }: { now: number }) {
   const launch = useLaunch()
+  const [before, setBefore] = useState<string>()
   const [minutes, setMinutes] = useState('20')
   const [custom, setCustom] = useState(false)
   const valid = Number.isInteger(Number(minutes)) && Number(minutes) >= 1 && Number(minutes) <= 180
@@ -39,7 +41,7 @@ function NapSetup({ now }: { now: number }) {
       className={styles.card}
       onSubmit={(e) => {
         e.preventDefault()
-        if (valid) launch('nap', Number(minutes))
+        if (valid) launch('nap', Number(minutes), before)
       }}
     >
       <div className={styles.line}>
@@ -83,6 +85,7 @@ function NapSetup({ now }: { now: number }) {
           }}
         />
       </div>
+      <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.bottom}>
         <p>仅在页面前台提示，锁屏请另设系统闹钟。</p>
         <button className={styles.primary}>

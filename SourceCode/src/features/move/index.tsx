@@ -137,7 +137,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
           corrected: actual !== seconds,
           source: count ? 'manual' : 'timer',
         })
-        navigate(back, { replace: true })
+        navigate(back, { replace: true, state: { feedbackId: id } })
       }}
     >
       <h2>{nap ? '核对午休记录' : '核对记录'}</h2>

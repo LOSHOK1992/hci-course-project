@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ChevronDown, ChevronRight, Moon, Plus, Sprout, Sun } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
@@ -6,6 +6,7 @@ import {
   activePath,
   currentActivity,
   currentStudy,
+  pendingSwitch,
   dailySummary,
   prefersQuiet,
   selectAvatarView,
@@ -21,6 +22,7 @@ import book from './art/book.svg'
 import shoe from './art/shoe.svg'
 import moon from './art/moon.svg'
 import styles from './Today.module.css'
+import { FeedbackPrompt, feelings, SwitchNote } from '../../ui/Feedback'
 
 type Summary = ReturnType<typeof dailySummary>
 const shortcuts = [
@@ -28,7 +30,6 @@ const shortcuts = [
   { to: '/move', title: '动一动', art: shoe },
   { to: '/rest', title: '休息一下', art: moon },
 ]
-const moods = ['状态不错', '眼睛累', '想动一动', '有点紧张'] as const
 
 type Prompt = { title: string; message: string; cta: string; to: string; reason?: string }
 
@@ -78,13 +79,27 @@ function getPrompt(
       cta: '记录睡眠',
       to: '/sleep',
     }
+  const next = pendingSwitch(state, place)
+  if (next)
+    return {
+      title: '这次，换个方式吧',
+      message:
+        next.kind === 'break'
+          ? '放下屏幕，歇 3 分钟再回来。'
+          : next.kind === 'walk'
+            ? '去接杯水，顺路走一小段。'
+            : '留出一点空间，在桌旁舒展一下。',
+      cta: next.kind === 'break' ? '离屏短休' : next.kind === 'walk' ? '去走走' : '去活动',
+      to: next.kind === 'break' ? '/break' : '/move',
+      reason: next.check.id,
+    }
   const quiet = prefersQuiet(state, place)
-  if (answer === '眼睛累' || answer === '有点紧张' || quiet) {
+  if (answer === '眼睛累' || answer === '有点紧张' || answer === '身体疲惫' || quiet) {
     const reason =
       answer === '眼睛累'
         ? '你刚记录了眼睛累，试试暂时离开屏幕。'
-        : answer === '有点紧张'
-          ? '你刚记录了有点紧张，给自己留一点安静时间。'
+        : answer === '有点紧张' || answer === '身体疲惫'
+          ? '你刚记录了' + answer + '，给自己留一点安静时间。'
           : '你选择了图书馆，已设置优先安静活动。'
     return {
       title: answer === '眼睛累' ? '让眼睛休息一会儿' : '给自己一点空闲',
@@ -126,6 +141,7 @@ function Hero({ now, answer }: { now: number; answer?: string | null }) {
   const { state, place } = useApp()
   const launch = useLaunch()
   const [why, setWhy] = useState('')
+  const [carry, setCarry] = useState<string>()
   const prompt = getPrompt(state, now, place, answer)
   const view = selectAvatarView(state, now)
   const hour = Number(timeOf(now).slice(0, 2))
@@ -144,7 +160,10 @@ function Hero({ now, answer }: { now: number; answer?: string | null }) {
           <p>{prompt.message}</p>
           <div className={styles.actions}>
             {prompt.to === '/break' ? (
-              <button className={styles.cta} onClick={() => launch('break', 3)}>
+              <button
+                className={styles.cta}
+                onClick={() => launch('break', 3, carry === answer ? carry : undefined)}
+              >
                 {prompt.cta}
                 <ArrowRight size={17} />
               </button>
@@ -167,11 +186,24 @@ function Hero({ now, answer }: { now: number; answer?: string | null }) {
         </div>
         <Companion />
       </section>
-      {shown && (
-        <p className={styles.explain} role="status">
-          {prompt.reason} 修改场景或感受即可调整。
-        </p>
+      {prompt.to === '/break' && answer && (
+        <label className={styles.carry}>
+          <input
+            type="checkbox"
+            checked={carry === answer}
+            onChange={(e) => setCarry(e.target.checked ? answer : undefined)}
+          />
+          将「{answer}」记为这次短休前的感受
+        </label>
       )}
+      {shown &&
+        (pendingSwitch(state, place)?.check.id === prompt.reason ? (
+          <SwitchNote place={place} />
+        ) : (
+          <p className={styles.explain} role="status">
+            {prompt.reason} 修改场景或感受即可调整。
+          </p>
+        ))}
     </>
   )
 }
@@ -218,6 +250,8 @@ function ProgressNote() {
 function Feelings({ summary }: { summary: Summary }) {
   const { send } = useApp()
   const current = summary.feedback
+  const [more, setMore] = useState(false)
+  const visible = more || (!!current?.answer && feelings.indexOf(current.answer) >= 4)
   return (
     <section className={styles.box}>
       <div className={styles.bar}>
@@ -227,17 +261,32 @@ function Feelings({ summary }: { summary: Summary }) {
         </small>
       </div>
       <div className={styles.moods}>
-        {moods.map((answer) => (
+        {feelings.slice(0, visible ? undefined : 4).map((answer) => (
           <button
             key={answer}
             aria-pressed={current?.answer === answer}
             onClick={() => {
-              if (current?.answer !== answer) send({ type: 'checkIn', answer })
+              if (current?.answer !== answer) send({ type: 'checkIn', phase: 'daily', answer })
             }}
           >
             {answer}
           </button>
         ))}
+      </div>
+      <div className={styles.feelingActions}>
+        {(!current?.answer || feelings.indexOf(current.answer) < 4) && (
+          <button className={styles.add} aria-expanded={visible} onClick={() => setMore(!more)}>
+            {visible ? '收起' : '更多感受'}
+          </button>
+        )}
+        {current && (
+          <button
+            className={styles.add}
+            onClick={() => send({ type: 'checkIn', phase: 'daily', answer: null })}
+          >
+            清除今日自评
+          </button>
+        )}
       </div>
     </section>
   )
@@ -270,6 +319,8 @@ function BreakDetails({ breaks }: Pick<Summary, 'breaks'>) {
                     ? '识别后确认'
                     : '应用计时'}
                 {a.corrected && ' · 本人修正'}
+                {state.checkIns.find((c) => c.activityId === a.id && c.phase === 'after')
+                  ?.answer && <Link to={'/records/' + a.id}> · 查看感受</Link>}
               </p>
             ))}
           </article>
@@ -342,7 +393,36 @@ function Footprints({ summary }: { summary: Summary }) {
   )
 }
 
-function RecordsList({ summary }: { summary: Summary }) {
+function PastFeedback({ now }: { now: number }) {
+  const { state } = useApp()
+  const day = dayKey(now)
+  const previous = useMemo(() => {
+    const answered = new Set(state.checkIns.map((c) => c.activityId))
+    return state.activities
+      .filter((a) => a.status === 'confirmed' && answered.has(a.id))
+      .map((activity) => ({ activity, at: activity.endedAt ?? activity.createdAt }))
+      .filter(({ at }) => dayKey(at) < day)
+      .sort((a, b) => b.at - a.at)
+  }, [day, state.activities, state.checkIns])
+  if (!previous.length) return null
+  return (
+    <details className={styles.past}>
+      <summary>过往活动感受 · {previous.length} 条</summary>
+      {previous.map(({ activity, at }) => (
+        <Link key={activity.id} className={styles.record} to={'/records/' + activity.id}>
+          <time>
+            {dayKey(at)} {timeOf(at)}
+          </time>
+          <b>{labels[activity.kind]}</b>
+          <ChevronRight size={16} />
+        </Link>
+      ))}
+    </details>
+  )
+}
+
+function RecordsList({ summary, now }: { summary: Summary; now: number }) {
+  const { state } = useApp()
   const rows = [
     ...summary.activities.map((a) => ({
       id: a.id,
@@ -373,7 +453,9 @@ function RecordsList({ summary }: { summary: Summary }) {
       {rows.length === 0 && (
         <p className={styles.empty}>
           <Sprout size={23} />
-          完成第一次活动，足迹会留在这里。
+          {state.activities.length || state.sleep.length
+            ? '今天的活动记录会留在这里。'
+            : '完成第一次活动，足迹会留在这里。'}
         </p>
       )}
       {rows.slice(0, more ? undefined : 3).map((row) => (
@@ -384,6 +466,7 @@ function RecordsList({ summary }: { summary: Summary }) {
           <ChevronRight size={16} />
         </Link>
       ))}
+      <PastFeedback now={now} />
     </section>
   )
 }
@@ -396,6 +479,7 @@ export function Today() {
     <div className={campus.page}>
       <CampusHeader now={now} title="今天" />
       <Hero now={now} answer={summary.feedback?.answer} />
+      <FeedbackPrompt />
       <ProgressNote />
       <div className={styles.columns}>
         <div className={styles.stack}>
@@ -411,7 +495,7 @@ export function Today() {
         </div>
         <div className={styles.stack}>
           <Footprints summary={summary} />
-          <RecordsList summary={summary} />
+          <RecordsList summary={summary} now={now} />
         </div>
       </div>
     </div>

@@ -3,6 +3,7 @@ import type { Snapshot } from '../model'
 import { currentStudy, currentActivity, walkIssue } from '../selectors'
 import { closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
+import { clearSwitch, todayRule } from './today'
 
 export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const { now } = stamp
@@ -13,6 +14,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     s.activities.unshift({
       ...meta(stamp, 'a'),
       kind: 'walk',
+      place: c.place,
       status: 'confirmed',
       startedAt: c.start,
       endedAt: c.end,
@@ -45,6 +47,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     s.activities.unshift({
       ...a,
       kind: c.kind,
+      place: c.place,
       status: 'active',
       breakId: s.runtime.openBreakId,
       startedAt: now,
@@ -57,6 +60,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       corrected: false,
     })
     s.runtime.activeRef = { kind: 'activity', id: a.id }
+    if (c.before)
+      todayRule(s, { type: 'checkIn', activityId: a.id, phase: 'before', answer: c.before }, stamp)
     return
   }
   if (c.type === 'editActivity') {
@@ -116,6 +121,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       break
     case 'discardActivity':
       s.activities = s.activities.filter((a) => a.id !== active.id)
+      s.checkIns = s.checkIns.filter((v) => v.activityId !== active.id)
       if (b && b.confirmedAt === null) {
         s.breaks = s.breaks.filter((v) => v.id !== b.id)
         delete s.runtime.openBreakId
@@ -136,6 +142,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       active.count = c.count
       active.source = c.source
       active.corrected = c.corrected
+      clearSwitch(s, active.place, now)
       if (b) {
         b.confirmedAt ??= now
         touch(b, now)

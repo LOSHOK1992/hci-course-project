@@ -34,7 +34,7 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 
 | 页面与路由 | 业务规则 | 可以接着做的第一件事 |
 | --- | --- | --- |
-| [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈以及 H03 前后感受回顾 |
+| [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈 |
 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
 | [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
@@ -82,6 +82,15 @@ export function Example() {
 4. 跨提醒点的场景无需真实等待 52 分钟。[固定时钟样例](./tests/fixtures/scenario.ts) 中的 `libraryReturn()` 会创建 14:47 离开、14:52 回来的状态。[组件测试](./tests/unit/app.test.tsx) 演示怎样注入并执行补记和撤销。
 
 新增功能至少写一条可复现测试。公共规则参考 [records.test.ts](./tests/unit/records.test.ts)，真实浏览器路径参考 [campus.spec.ts](./tests/e2e/campus.spec.ts)。工程回归测试不能替代课程要求的真实用户评估。
+
+## H03 身体与情绪自评
+
+1. 在「今天」选择「眼睛累」。可勾选把这次自评带入短休，也可以在学习、运动、午休的设置区单独选填「开始前的感受」。开始计时后才保存，放弃活动会移除相关感受。
+2. 保存活动后直接回到学习任务或首页。可选「舒服些了」「没变化」「更累了」「不确定」，也可跳过或直接继续学习。未回答保持空白，便签内容不会生成情绪标签。
+3. 从活动明细查看、修改或删除任一阶段的回答。修改保留该阶段的初次填写时间。首页「最近记录」下可展开「过往活动感受」查看之前日期的记录。当天自评独立保存和清除。
+4. 反馈后可主动选「下次换一种」。按活动开始时手选的场景生效，未选地点单独处理。可从推荐说明、活动明细或设置撤回。在该场景完成下一次计时活动后自动失效。场景与回答仅保存在本机浏览器中。
+
+共用控件见 [Feedback.tsx](./src/ui/Feedback.tsx)。回归用例见 [规则测试](./tests/unit/feedback.test.ts) 和 [跨页测试](./tests/e2e/feedback.spec.ts)。
 
 ## 合并约定
 

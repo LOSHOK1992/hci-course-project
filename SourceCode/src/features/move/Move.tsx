@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, Clock3, History, Play, RefreshCw, Timer, Undo2 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import {
@@ -7,6 +7,7 @@ import {
   currentStudy,
   dailySummary,
   isMove,
+  pendingSwitch,
   prefersQuiet,
   walkIssue,
 } from '../../domain/selectors'
@@ -16,6 +17,7 @@ import { useLaunch } from '../../ui/useLaunch'
 import { Lake } from './Lake'
 import styles from './Move.module.css'
 import { SportIcon } from './SportIcon'
+import { BeforeFeeling, SwitchNote } from '../../ui/Feedback'
 
 const kinds = ['walk', 'run', 'ball', 'other'] as const
 export type Sport = (typeof kinds)[number]
@@ -30,10 +32,13 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const { place, state } = useApp()
   const launch = useLaunch()
   const [picked, setPicked] = useState<Sport>()
+  const location = useLocation()
+  const [before, setBefore] = useState<string | undefined>(location.state?.before)
+  const next = pendingSwitch(state, place)
   const [index, setIndex] = useState(0)
   const [minutes, setMinutes] = useState('5')
   const [custom, setCustom] = useState(false)
-  const kind = picked ?? (quiet ? 'other' : 'walk')
+  const kind = picked ?? (next && next.kind !== 'break' ? next.kind : quiet ? 'other' : 'walk')
   const indoor = place && place !== 'outdoor'
   const tip =
     kind === 'other'
@@ -56,9 +61,10 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
       className={styles.card}
       onSubmit={(e) => {
         e.preventDefault()
-        launch(kind, Number(minutes))
+        launch(kind, Number(minutes), before)
       }}
     >
+      {next && <SwitchNote place={place} />}
       <div className={styles.fields}>
         <div className={styles.field} role="group" aria-label="运动类型">
           <b>运动类型</b>
@@ -129,6 +135,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
           换一个
         </button>
       </div>
+      <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.bottom}>
         <button type="button" className={styles.link} onClick={onWalk}>
           <History size={17} />
@@ -145,7 +152,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
 }
 
 function WalkForm({ now, back }: { now: number; back: () => void }) {
-  const { state, send } = useApp()
+  const { state, send, place } = useApp()
   const navigate = useNavigate()
   const [from, setFrom] = useState(() => localInput(now - 300000))
   const [to, setTo] = useState(() => localInput(now))
@@ -158,8 +165,8 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
       onSubmit={(e) => {
         e.preventDefault()
         if (issue) return
-        send({ type: 'logWalk', start, end })
-        navigate('/today')
+        const id = send({ type: 'logWalk', start, end, place })
+        navigate('/today', { state: { feedbackId: 'a-' + id } })
       }}
     >
       <div className={styles.fields}>

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Armchair,
   Bell,
@@ -28,9 +28,10 @@ import {
 import { elapsed, timeOf, timerText } from '../../domain/time'
 import type { StudyCommand } from '../../domain/commands'
 import type { StudyBreak, StudySession as Session } from '../../domain/model'
-import { Missing, Ongoing } from '../../ui/common'
+import { labels, Missing, Ongoing } from '../../ui/common'
 import { CampusHeader, Companion } from '../../ui/Campus'
 import { useLaunch } from '../../ui/useLaunch'
+import { BeforeFeeling, FeedbackPrompt, SwitchNote } from '../../ui/Feedback'
 import campus from '../../ui/Campus.module.css'
 import styles from './Study.module.css'
 
@@ -285,8 +286,10 @@ function Note({
   marked: boolean
   onContinue: () => void
 }) {
-  const { send } = useApp()
+  const { send, place } = useApp()
+  const location = useLocation()
   const launch = useLaunch()
+  const [before, setBefore] = useState<string>()
   const [minutes, setMinutes] = useState(3)
   return (
     <section className={styles.card} data-bookmark={marked}>
@@ -312,12 +315,17 @@ function Note({
           ))}
         </div>
       )}
+      {!location.state?.feedbackId && <SwitchNote place={place} />}
+      <BeforeFeeling value={before} onChange={setBefore} />
       <div className={styles.actions}>
-        <button className={choosing ? '' : 'secondary'} onClick={() => launch('break', minutes)}>
+        <button
+          className={choosing ? '' : 'secondary'}
+          onClick={() => launch('break', minutes, before)}
+        >
           <Coffee size={18} />
           离屏短休 {minutes} 分钟
         </button>
-        <Link className="button secondary" to="/move">
+        <Link className="button secondary" to="/move" state={{ before }}>
           <Footprints size={18} />
           走一走
         </Link>
@@ -339,6 +347,7 @@ function Note({
 
 export function StudySession() {
   const { id } = useParams()
+  const location = useLocation()
   const { state, send } = useApp()
   const now = useNow()
   const navigate = useNavigate()
@@ -358,6 +367,10 @@ export function StudySession() {
   const view = selectAvatarView(state, now)
   const due = !!reminder && running && !view.muted && view.reminder !== 'none'
   const choosing = due && openId === reminder.id
+  const breaks = new Set(state.breaks.filter((b) => b.studyId === study.id).map((b) => b.id))
+  const history = state.activities.filter(
+    (a) => a.status === 'confirmed' && a.breakId && breaks.has(a.breakId),
+  )
   const note = (
     <Note
       key={study.id}
@@ -404,7 +417,10 @@ export function StudySession() {
           {!running && study.note && <p className={styles.resume}>接着做 · {study.note}</p>}
           <div className={styles.actions}>
             <button
-              onClick={() => send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })}
+              onClick={() => {
+                send({ type: running ? 'pauseStudy' : 'resumeStudy', studyId: id })
+                if (location.state?.feedbackId) navigate(location.pathname, { replace: true })
+              }}
             >
               {running ? (
                 <>
@@ -441,8 +457,21 @@ export function StudySession() {
             </button>
           )}
         </section>
+        {!running && <FeedbackPrompt />}
         {!choosing && note}
       </div>
+      {history.length > 0 && (
+        <section className={styles.card}>
+          <h2>本次学习的间歇</h2>
+          {history.map((a) => (
+            <Link key={a.id} to={'/records/' + a.id}>
+              {timeOf(a.endedAt ?? a.createdAt)} · {labels[a.kind]} ·{' '}
+              {state.checkIns.find((c) => c.activityId === a.id && c.phase === 'after')?.answer ??
+                '查看记录'}
+            </Link>
+          ))}
+        </section>
+      )}
     </Desk>
   )
 }

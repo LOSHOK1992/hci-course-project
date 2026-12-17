@@ -25,6 +25,30 @@ export const isMove = (a: Pick<Activity, 'kind'>) => a.kind !== 'nap' && a.kind 
 export function prefersQuiet(s: Snapshot, place: Place | undefined) {
   return place !== undefined && s.preferences.quietPlaces.includes(place)
 }
+
+export function pendingSwitch(s: Snapshot, place: Place | undefined) {
+  for (const check of s.checkIns) {
+    if (!check.tryAnother || check.phase !== 'after') continue
+    const activity = s.activities.find((a) => a.id === check.activityId && a.status === 'confirmed')
+    if (activity && activity.place === place) {
+      const quiet = place === 'dorm' || prefersQuiet(s, place)
+      const kind =
+        activity.kind === 'nap'
+          ? 'break'
+          : activity.kind === 'walk'
+            ? 'other'
+            : activity.kind === 'other'
+              ? quiet
+                ? 'break'
+                : 'walk'
+              : quiet
+                ? 'other'
+                : 'walk'
+      return { check, activity, kind } as const
+    }
+  }
+}
+
 export function dailySummary(s: Snapshot, now: number) {
   const day = dayKey(now)
   const breaks = s.breaks.filter((b) => b.confirmedAt !== null && dayKey(b.confirmedAt) === day)
@@ -33,7 +57,7 @@ export function dailySummary(s: Snapshot, now: number) {
   )
   const movement = activities.filter(isMove)
   const sleep = s.sleep.filter((v) => dayKey(v.awakeAt) === day)
-  const feedback = s.checkIns.find((v) => dayKey(v.recordedAt) === day)
+  const feedback = s.checkIns.find((v) => v.phase === 'daily' && dayKey(v.recordedAt) === day)
   return {
     activities,
     movement,

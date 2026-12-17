@@ -1,4 +1,4 @@
-import type { Activity, Preferences } from './model'
+import type { Activity, Place, Preferences } from './model'
 
 export type StudyCommand =
   | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
@@ -17,8 +17,14 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
-  | { type: 'logWalk'; start: number; end: number }
-  | { type: 'startActivity'; kind: Activity['kind']; plannedSec: number | null }
+  | { type: 'logWalk'; start: number; end: number; place?: Place }
+  | {
+      type: 'startActivity'
+      kind: Activity['kind']
+      plannedSec: number | null
+      place?: Place
+      before?: string
+    }
   | { type: 'extendNap' | 'extendBreak'; activityId: string }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
   | {
@@ -38,7 +44,9 @@ export type RestCommand =
 
 export type TodayCommand =
   | { type: 'preferences'; patch: Partial<Preferences> }
-  | { type: 'checkIn'; answer: string; activityId?: string }
+  | { type: 'checkIn'; answer: string | null; phase: 'daily' }
+  | { type: 'checkIn'; answer: string | null; phase: 'before' | 'after'; activityId: string }
+  | { type: 'tryAnother'; activityId: string; enabled: boolean }
 
 export type Command = StudyCommand | MoveCommand | RestCommand | TodayCommand
 export type Stamp = { now: number; id: string }

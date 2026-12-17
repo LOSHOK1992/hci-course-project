@@ -154,6 +154,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
         undo.activityRevision = a.revision
       } else {
         s.activities = s.activities.filter((v) => v.id !== a.id)
+        s.checkIns = s.checkIns.filter((v) => v.activityId !== a.id)
         s.breaks = s.breaks.filter((v) => v.id !== b.id)
         s.reminders = s.reminders.filter((v) => v.id !== r?.id && v.id !== undo.prior.id)
         s.reminders.push(undo.prior)

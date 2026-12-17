@@ -38,7 +38,9 @@ const interval = entity.extend({
   confirmedAt: instant.nullable(),
   deductSec: seconds.nullable(),
 })
+export const places = ['library', 'classroom', 'dorm', 'outdoor'] as const
 const activity = entity.extend({
+  place: z.enum(places).optional(),
   kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap']),
   breakId: id.optional(),
   status: z.enum(['active', 'paused', 'confirmed']),
@@ -68,8 +70,8 @@ const checkIn = entity.extend({
   tags: z.array(z.string()),
   answer: z.string().nullable(),
   recordedAt: instant,
+  tryAnother: z.boolean().optional(),
 })
-export const places = ['library', 'classroom', 'dorm', 'outdoor'] as const
 export const snapshotSchema = z
   .object({
     schemaVersion: z.literal(1),
