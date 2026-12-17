@@ -74,6 +74,7 @@ function load(services: Services) {
     const snapshot = services.store.load() ?? initialState()
     // A crashed tab gives no evidence of visibility after the last saved event.
     closeSpan(snapshot.studyViews, snapshot.savedAt)
+    closeSpan(snapshot.studyAway, snapshot.savedAt)
     return { snapshot, blocked: false }
   } catch {
     return { snapshot: initialState(), blocked: true }

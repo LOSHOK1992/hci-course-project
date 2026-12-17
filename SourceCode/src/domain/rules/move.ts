@@ -81,12 +81,11 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     })
     return
   }
-  if (c.type === 'confirmBreathing') {
-    if (active || !study || s.runtime.suspendedStudyId !== c.studyId || study.id !== c.studyId)
-      return
+  if (c.type === 'confirmBreathing' || c.type === 'confirmStretch') {
+    if (active || s.runtime.suspendedStudyId !== c.studyId || study?.id !== c.studyId) return
     const start = c.spans[0]?.start
     const end = c.spans.at(-1)?.end
-    const pausedAt = study.runningSpans.at(-1)?.end
+    const pausedAt = study ? study.runningSpans.at(-1)?.end : 0
     if (
       start === undefined ||
       end === undefined ||
@@ -95,18 +94,20 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       end > now
     )
       return
-    // Only full cycles count. Exclude previews, interrupted cycles and time awaiting confirmation.
+    // Only count complete breathing cycles or up to three 10/15-second stretch steps.
     const seconds = elapsed(c.spans, now)
     const cycleMs = (seconds * 1000) / 5
     if (
-      ![5000, 7000, 9000].includes(cycleMs) ||
+      (c.type === 'confirmBreathing'
+        ? ![5000, 7000, 9000].includes(cycleMs)
+        : ![10, 15, 20, 25, 30, 35, 40, 45].includes(elapsedMs(c.spans, now) / 1000)) ||
       c.spans.some(
         (span, i) =>
           !Number.isSafeInteger(span.start) ||
           !Number.isSafeInteger(span.end) ||
           span.start < (c.spans[i - 1]?.end ?? pausedAt) ||
           span.end <= span.start ||
-          (span.end - span.start) % cycleMs !== 0,
+          (c.type === 'confirmBreathing' && (span.end - span.start) % cycleMs !== 0),
       )
     )
       return
@@ -116,14 +117,15 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       )
     )
       return
-    const b = openStudyBreak(s, study.id, start, stamp)
-    b.confirmedAt ??= now
+    const b = study && openStudyBreak(s, study.id, start, stamp)
+    if (b) b.confirmedAt ??= now
     const a = meta(stamp, 'a')
     s.activities.unshift({
       ...a,
-      kind: 'breathing',
+      kind: c.type === 'confirmStretch' ? 'stretch' : 'breathing',
+      name: c.type === 'confirmStretch' ? c.posture : undefined,
       place: c.place,
-      breakId: b.id,
+      breakId: b?.id,
       status: 'confirmed',
       startedAt: start,
       endedAt: end,

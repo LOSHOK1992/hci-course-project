@@ -1,3 +1,4 @@
+import { StudyTools } from './StudyTools'
 import { Fatigue } from './Fatigue'
 import { FatigueHistory } from '../../ui/Feedback'
 import { useState, type ReactNode } from 'react'
@@ -174,6 +175,7 @@ export function Study() {
           </button>
         </div>
       </form>
+      <StudyTools />
       <FatigueHistory />
     </Desk>
   )
@@ -528,6 +530,7 @@ export function StudySession() {
         {!running && <FeedbackPrompt />}
         {!choosing && note}
       </div>
+      <StudyTools session={study} />
       <FatigueHistory studyId={id} />
       {history.length > 0 && (
         <section className={styles.card}>

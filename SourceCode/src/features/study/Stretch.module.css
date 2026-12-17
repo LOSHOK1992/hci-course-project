@@ -1,0 +1,90 @@
+.tabs,
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  flex: 1;
+  background: var(--base);
+  color: var(--main);
+  min-width: 65px;
+  padding: 8px 4px;
+  font-size: 14px;
+}
+.tabs button:hover {
+  background: var(--soft);
+}
+.tabs button[aria-pressed='true'] {
+  background: var(--main);
+  color: white;
+}
+.stage {
+  background: linear-gradient(125deg, #e1f2e8, #f8f7e9);
+  border-radius: 22px;
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 16px;
+}
+.illustration {
+  display: block;
+  width: 100%;
+  max-height: 255px;
+}
+.copy,
+.finish {
+  display: grid;
+  gap: 12px;
+}
+.copy p {
+  color: var(--ink);
+}
+.copy strong,
+.finish strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 25px;
+  color: var(--main);
+}
+.actions button {
+  flex: 1 1 120px;
+  padding: 9px;
+}
+.actions .stop {
+  background: #9f462c;
+}
+.finish {
+  text-align: center;
+  justify-items: center;
+  padding: 18px 0;
+}
+.finish svg {
+  color: var(--main);
+  background: var(--soft);
+  border-radius: 50%;
+  padding: 6px;
+}
+@media (max-width: 660px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+  .illustration {
+    max-height: 155px;
+  }
+  .copy {
+    gap: 5px;
+  }
+  .copy h2 {
+    font-size: 18px;
+  }
+  .actions button {
+    flex-basis: 100px;
+  }
+  .tabs button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}

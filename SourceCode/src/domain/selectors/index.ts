@@ -22,7 +22,7 @@ export function studySeconds(s: Snapshot, study: StudySession, now: number) {
   return Math.max(0, elapsed(study.runningSpans, now) - deductions)
 }
 export const isMove = (a: Pick<Activity, 'kind'>) =>
-  a.kind !== 'nap' && a.kind !== 'break' && a.kind !== 'breathing'
+  a.kind !== 'nap' && a.kind !== 'break' && a.kind !== 'breathing' && a.kind !== 'stretch'
 export function durationInfo(a: Activity) {
   // Older clients marked the entire timed activity as manual when a count was typed.
   const original = a.runningSpans.length ? elapsed(a.runningSpans, a.endedAt ?? a.createdAt) : null
@@ -166,6 +166,8 @@ export function walkIssue(s: Snapshot, start: number, end: number, now: number, 
     return '请检查起止时间，结束时间需要晚于开始时间。'
   if (end > now) return '结束时间不能晚于现在。'
   if (end - start > 86400000) return '一次最多补记 24 小时，请检查日期。'
+  if (s.readings.some((r) => r.start < end && start < r.end))
+    return '这段时间已补记纸质阅读，请先核对。'
   const conflict = walkConflict(s, start, end, now, ignore)
   if (conflict) return '这段时间已有活动记录，请调整时间或查看原记录。'
   if (

@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
 import { SessionNotice } from '../ui/Session'
@@ -16,6 +16,10 @@ import logo from '../ui/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 
+const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ default: m.Usage })))
+const Stretch = lazy(() =>
+  import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
+)
 const defaults = createServices()
 const entries = [
   ['/today', '今天', LayoutGrid],
@@ -27,7 +31,7 @@ const entries = [
 function StudyVisibility() {
   const { send } = useApp()
   const { pathname } = useLocation()
-  const studyPage = pathname === '/study' || /^\/study\/[^/]+$/.test(pathname)
+  const studyPage = pathname === '/study' || /^\/study\/s-[^/]+$/.test(pathname)
   useEffect(() => {
     if (!studyPage) return
     const update = () => send({ type: 'studyView', visible: !document.hidden })
@@ -93,6 +97,22 @@ export default function App({ services = defaults }) {
               <Route path="/study/records/:id" element={<Records />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/study" element={<Study />} />
+              <Route
+                path="/study/usage"
+                element={
+                  <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                    <Usage />
+                  </Suspense>
+                }
+              />
+              <Route
+                path="/study/stretch"
+                element={
+                  <Suspense fallback={<p role="status">正在打开示范…</p>}>
+                    <Stretch />
+                  </Suspense>
+                }
+              />
               <Route path="/study/:id" element={<StudySession />} />
               <Route path="/move" element={<Move />} />
               <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />

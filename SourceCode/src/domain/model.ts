@@ -45,7 +45,7 @@ const activity = entity.extend({
   deadline: instant.optional(),
   chime: z.boolean().optional(),
   place: z.enum(places).optional(),
-  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap', 'breathing']),
+  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap', 'breathing', 'stretch']),
   breakId: id.optional(),
   status: z.enum(['active', 'paused', 'confirmed']),
   startedAt: instant.nullable(),
@@ -120,6 +120,13 @@ export const snapshotSchema = z
     sleep: z.array(sleep),
     mornings: z.array(morning).default([]),
     studyViews: z.array(span).default([]),
+    studyAway: z.array(span).default([]),
+    readings: z
+      .array(entity.extend({ start: instant, end: instant }).refine((r) => r.start < r.end))
+      .default([]),
+    stress: z
+      .array(entity.extend({ studyId: id, reason: z.string().min(1).max(60), shared: z.boolean() }))
+      .default([]),
     viewTrackingSince: instant.optional(),
     suggestions: z.array(suggestion).default([]),
     sleepDraft: z.object({ asleepAt: instant.optional(), awakeAt: instant.optional() }).optional(),
@@ -168,7 +175,7 @@ export type StudySession = z.infer<typeof study>
 export type Reminder = z.infer<typeof reminder>
 export type StudyBreak = z.infer<typeof interval>
 export type Activity = z.infer<typeof activity>
-export type TimedKind = Exclude<Activity['kind'], 'breathing'>
+export type TimedKind = Exclude<Activity['kind'], 'breathing' | 'stretch'>
 export type SleepRecord = z.infer<typeof sleep>
 export type WindDown = z.infer<typeof windDown>
 export type CheckIn = z.infer<typeof checkIn>
@@ -188,6 +195,9 @@ export function initialState(): Snapshot {
     sleep: [],
     mornings: [],
     studyViews: [],
+    studyAway: [],
+    readings: [],
+    stress: [],
     suggestions: [],
     checkIns: [],
     runtime: {},

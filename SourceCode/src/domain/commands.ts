@@ -9,6 +9,10 @@ import type {
 } from './model'
 
 export type StudyCommand =
+  | { type: 'logReading'; start: number; end: number }
+  | { type: 'deleteReading' | 'deleteStress'; id: string }
+  | { type: 'shareStress'; id: string; shared: boolean }
+  | { type: 'logStress'; studyId: string; reason: string; shared: boolean }
   | { type: 'studyView'; visible: boolean }
   | { type: 'recordFatigue'; studyId: string; tags: FatigueLabel[] }
   | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
@@ -27,6 +31,14 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
+  | {
+      type: 'confirmStretch'
+      studyId?: string
+      place?: Place
+      posture: '坐姿' | '站姿'
+      spans: { start: number; end: number }[]
+      before?: string
+    }
   | {
       type: 'confirmBreathing'
       studyId: string

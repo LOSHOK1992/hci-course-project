@@ -3,6 +3,7 @@
   margin: 6px 0 0;
 }
 .pair,
+.surface,
 .card,
 .field {
   display: grid;
@@ -15,6 +16,7 @@
 .pair > :nth-child(3) {
   grid-column: 1 / -1;
 }
+.surface,
 .card {
   position: relative;
   align-content: start;
@@ -39,6 +41,7 @@
   padding-right: 46px;
 }
 .field,
+.surface label,
 .card label {
   gap: 10px;
   min-width: 0;
@@ -61,6 +64,7 @@
   font-weight: 650;
 }
 .label svg,
+.surface h2 svg,
 .card h2 svg {
   color: var(--main);
   flex: none;
@@ -91,12 +95,14 @@
   border-top: 1px solid var(--edge);
   padding-top: 18px;
 }
+.surface input:not([type='checkbox']),
 .card input:not([type='checkbox']) {
   height: 50px;
   border-radius: 14px;
   background: var(--base);
   border-color: var(--edge);
 }
+.surface input:not([type='checkbox']):focus,
 .card input:not([type='checkbox']):focus {
   background: var(--paper);
 }
@@ -198,6 +204,7 @@
   }
 }
 @media (max-width: 650px) {
+  .surface,
   .card {
     padding: 18px 16px;
     gap: 15px;

@@ -24,8 +24,10 @@ export function Breathing() {
   const now = useNow()
   const navigate = useNavigate()
   const [before, setBefore] = useState<string>()
-  const back = useLocation().state?.windDown ? '/wind-down' : '/rest'
+  const origin = useLocation().state
   const study = currentStudy(state)
+  const fromStudy = study && origin?.studyId === study.id
+  const back = fromStudy ? '/study/' + study.id : origin?.windDown ? '/wind-down' : '/rest'
   const running = state.runtime.activeRef?.kind === 'study'
   const quiet = prefersQuiet(state, place) || (state.windDowns[0]?.quietUntil ?? 0) > now
   const reduced =
@@ -239,7 +241,8 @@ export function Breathing() {
         </>
       )}
       <Link to={back}>
-        <ArrowLeft size={16} /> {back === '/rest' ? '返回休息' : '返回睡前收尾'}
+        <ArrowLeft size={16} />{' '}
+        {fromStudy ? '返回学习' : back === '/rest' ? '返回休息' : '返回睡前收尾'}
       </Link>
     </div>
   )

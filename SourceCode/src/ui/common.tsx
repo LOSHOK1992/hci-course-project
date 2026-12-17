@@ -15,6 +15,7 @@ export const labels: Record<Activity['kind'], string> = {
   break: '离屏短休',
   nap: '午休',
   breathing: '呼吸练习',
+  stretch: '肩颈放松',
 }
 export const placeNames = { library: '图书馆', classroom: '教学楼', dorm: '宿舍', outdoor: '户外' }
 export function Page({

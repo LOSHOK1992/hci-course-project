@@ -1,3 +1,4 @@
+import { readingIssue } from '../selectors/usage'
 import { saveFatigue } from './fatigue'
 import type { StudyCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
@@ -8,7 +9,31 @@ import { meta, pause, finish, schedule, touch } from './shared'
 // Mutations are confined to the reducer's private draft.
 export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   const { now } = stamp
+  if (c.type === 'logReading') {
+    if (!readingIssue(s, c.start, c.end, now))
+      s.readings.unshift({ ...meta(stamp, 'read'), start: c.start, end: c.end })
+    return
+  }
+  if (c.type === 'deleteReading') {
+    s.readings = s.readings.filter((r) => r.id !== c.id)
+    return
+  }
+  if (c.type === 'deleteStress') {
+    s.stress = s.stress.filter((r) => r.id !== c.id)
+    return
+  }
+  if (c.type === 'shareStress') {
+    const row = s.stress.find((r) => r.id === c.id)
+    if (row) {
+      row.shared = c.shared
+      touch(row, now)
+    }
+    return
+  }
   if (c.type === 'studyView') {
+    if (c.visible) closeSpan(s.studyAway, now)
+    else if (s.studyViews.at(-1)?.end === null && s.studyAway.at(-1)?.end !== null)
+      s.studyAway.push({ start: now, end: null })
     s.viewTrackingSince ??= now
     if (c.visible) {
       if (s.studyViews.at(-1)?.end !== null) s.studyViews.push({ start: now, end: null })
@@ -41,6 +66,12 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   if (!study || currentActivity(s) || ('studyId' in c && c.studyId !== study.id)) return
   const running = s.runtime.activeRef?.kind === 'study'
   switch (c.type) {
+    case 'logStress': {
+      const reason = c.reason.trim()
+      if (reason && reason.length <= 60)
+        s.stress.unshift({ ...meta(stamp, 'stress'), studyId: study.id, reason, shared: c.shared })
+      break
+    }
     case 'recordFatigue':
       if (running) saveFatigue(s, study.id, c.tags, stamp)
       break

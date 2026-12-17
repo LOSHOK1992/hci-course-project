@@ -315,6 +315,13 @@ export function Today() {
       <Hero now={now} answer={summary.feedback?.answer} />
       <FeedbackPrompt />
       <StudySummary />
+      {state.stress.some((row) => row.shared && dayKey(row.createdAt) === dayKey(now)) && (
+        <section className={styles.box}>
+          <h2>今天有点学习压力</h2>
+          <p>你选择在这里展示这条状态。具体原因仅在学习页可见。</p>
+          <Link to="/study">回到学习页管理</Link>
+        </section>
+      )}
       <ProgressNote now={now} />
       <div className={styles.columns}>
         <div className={styles.stack}>
