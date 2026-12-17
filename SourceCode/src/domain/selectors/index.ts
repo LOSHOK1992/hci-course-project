@@ -1,6 +1,6 @@
 import type { Activity, Place, Snapshot, StudySession } from '../model'
 import type { AvatarView, ContextHint } from '../../ports'
-import { dayKey, elapsed } from '../time'
+import { campusTime, dayKey, elapsed } from '../time'
 
 export function currentStudy(s: Snapshot) {
   const { activeRef, suspendedStudyId } = s.runtime
@@ -96,6 +96,24 @@ export function selectAvatarView(s: Snapshot, now: number): AvatarView {
     muted,
     reducedMotion: s.preferences.reducedMotion,
   }
+}
+export function windDownDue(state: Snapshot, now: number) {
+  const time = state.preferences.closeTime
+  if (!time || currentActivity(state)) return false
+  const closeAt = campusTime(dayKey(now) + 'T' + time)
+  if (!Number.isFinite(closeAt) || now < closeAt) return false
+  const last = state.windDowns[0]
+  if (last && (last.quietUntil > now || dayKey(last.closedAt) === dayKey(now))) return false
+  const study = currentStudy(state)
+  if (!study) return true
+  // Close times have minute precision. Avoid flashing a banner just before a
+  // same-minute study reminder, or as soon as the student dismisses it.
+  return !state.reminders.some((r) => {
+    if (r.studyId !== study.id) return false
+    if (r.state === 'scheduled' || r.state === 'deferred')
+      return r.dueAt <= now || r.dueAt < closeAt + 60000
+    return r.handledAt !== undefined && r.handledAt >= Math.max(closeAt, r.dueAt)
+  })
 }
 export function resolveHint(manual: ContextHint | null, other: ContextHint | null, now: number) {
   return [manual, other].find((h) => h && h.observedAt <= now && h.expiresAt > now) ?? null

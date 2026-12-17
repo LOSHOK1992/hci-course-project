@@ -50,8 +50,8 @@ export function Records() {
         <p>
           {dayKey(a.startedAt ?? b?.windowStart ?? a.createdAt)}{' '}
           {timeOf(a.startedAt ?? b?.windowStart ?? a.createdAt)} –{' '}
-          {dayKey(a.endedAt ?? a.createdAt)} {timeOf(a.endedAt ?? a.createdAt)} ·{' '}
-          {activitySource(a)}
+          {dayKey(a.endedAt ?? b?.windowEnd ?? a.createdAt)}{' '}
+          {timeOf(a.endedAt ?? b?.windowEnd ?? a.createdAt)} · {activitySource(a)}
         </p>
         {study && <p>关联学习 · {study.title}</p>}
         {isMove(a) ? (

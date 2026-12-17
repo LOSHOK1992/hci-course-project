@@ -203,17 +203,24 @@ function Backfill({ entry }: { entry: StudyBreak }) {
         已记 1 次间歇{entry.deductSec !== null && ' · 步行 ' + timerText(entry.deductSec)}
       </h2>
       {!edited && limit > 0 && (
-        <label>
-          实际步行分钟数
-          <input
-            name="minutes"
-            type="number"
-            min="0"
-            max={limit}
-            placeholder={'最多 ' + limit + ' 分钟'}
-            required
-          />
-        </label>
+        <>
+          <label>
+            实际步行分钟数
+            <input
+              name="minutes"
+              type="number"
+              aria-describedby="walk-window"
+              min="0"
+              max={limit}
+              placeholder={'最多 ' + limit + ' 分钟'}
+              required
+            />
+          </label>
+          <small id="walk-window">
+            离开时段 {timeOf(entry.windowStart)} – {timeOf(entry.windowEnd ?? entry.windowStart)} ·
+            最多补记 {limit} 分钟
+          </small>
+        </>
       )}
       <div className={styles.actions}>
         {!edited && limit > 0 && <button>补时长</button>}

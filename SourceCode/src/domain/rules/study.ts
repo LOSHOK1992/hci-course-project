@@ -50,7 +50,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       study.runningSpans.push({ start: now, end: null })
       touch(study, now)
       s.runtime = { activeRef: { kind: 'study', id: study.id } }
-      schedule(s, study.id, stamp)
+      if (r?.state !== 'muted') schedule(s, study.id, stamp)
       break
     }
     case 'restoreReminder':
@@ -85,8 +85,10 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
         r.dueAt <= now &&
         r.handledAt === undefined &&
         r.hiddenAt === undefined
-      )
+      ) {
         r.hiddenAt = from
+        r.returnedAt = now
+      }
       break
     }
     case 'respondReminder': {
@@ -94,6 +96,9 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       if (s.runtime.pendingUndo && s.runtime.pendingUndo.prior.id !== r.id)
         delete s.runtime.pendingUndo
       const start = r.hiddenAt
+      // Old pending reminders only prove the page was hidden through the due time.
+      const returnedAt = r.returnedAt ?? r.dueAt
+      delete r.returnedAt
       delete r.hiddenAt
       r.handledAt = now
       if (c.choice === 'walked' && start !== undefined) {
@@ -103,7 +108,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
           reminderId: r.id,
           mode: 'backfill' as const,
           windowStart: start,
-          windowEnd: now,
+          windowEnd: returnedAt,
           confirmedAt: now,
           deductSec: null,
         }

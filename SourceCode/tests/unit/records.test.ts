@@ -112,6 +112,7 @@ it('T05 跨午夜归入醒来日，重叠作息不会重复写入', () => {
   const ctx = scenario()
   ctx.send({ type: 'closeDay', note: '图3', quietUntil: at('23:00') })
   const awakeAt = campusTime('2026-12-18T07:10')
+  ctx.set('2026-12-18T07:10')
   const save = { type: 'saveSleep', asleepAt: at('23:50'), awakeAt } as const
   ctx.send(save)
   ctx.send(save)

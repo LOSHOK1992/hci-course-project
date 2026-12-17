@@ -6,13 +6,17 @@ import { finish, meta, touch } from './shared'
 export function overlappingSleep(s: Snapshot, start: number, end: number, exclude?: string) {
   return s.sleep.find((r) => r.id !== exclude && r.asleepAt < end && start < r.awakeAt)
 }
+export function validSleepPoint(at: number, now: number) {
+  return Number.isSafeInteger(at) && at >= 0 && at <= now
+}
+
 export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
   if (c.type === 'saveDraft') {
     if (c.asleepAt !== undefined && c.awakeAt !== undefined) return
     const at = c.asleepAt ?? c.awakeAt
-    if (at !== undefined && (!Number.isSafeInteger(at) || at < 0 || at > 8640000000000000)) return
-    if (c.asleepAt === undefined && c.awakeAt === undefined) delete s.sleepDraft
-    else s.sleepDraft = { asleepAt: c.asleepAt, awakeAt: c.awakeAt }
+    if (at === undefined) delete s.sleepDraft
+    else if (!s.sleepDraft && validSleepPoint(at, stamp.now))
+      s.sleepDraft = { asleepAt: c.asleepAt, awakeAt: c.awakeAt }
     return
   }
   if (c.type === 'editWindNote' || c.type === 'undoClose') {
@@ -70,8 +74,8 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     return
   }
   if (
-    !Number.isFinite(c.asleepAt) ||
-    !Number.isFinite(c.awakeAt) ||
+    !validSleepPoint(c.asleepAt, stamp.now) ||
+    !validSleepPoint(c.awakeAt, stamp.now) ||
     c.asleepAt >= c.awakeAt ||
     overlappingSleep(s, c.asleepAt, c.awakeAt, c.recordId)
   )
@@ -83,7 +87,9 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     existing.awakeAt = c.awakeAt
     touch(existing, stamp.now)
   } else if (!c.recordId) {
-    delete s.sleepDraft
+    // Completing another night must not discard a pending single timestamp.
+    if (s.sleepDraft?.asleepAt === c.asleepAt || s.sleepDraft?.awakeAt === c.awakeAt)
+      delete s.sleepDraft
     s.sleep.unshift({
       ...meta(stamp, 'sleep'),
       asleepAt: c.asleepAt,

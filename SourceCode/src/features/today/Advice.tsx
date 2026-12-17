@@ -4,6 +4,7 @@ import { ArrowRight, Sun, Moon, Clock3, RefreshCw, Timer, X } from 'lucide-react
 import { useApp } from '../../app/state'
 import {
   activePath,
+  windDownDue,
   currentActivity,
   currentStudy,
   pendingSwitch,
@@ -15,7 +16,7 @@ import type { Snapshot, Place } from '../../domain/model'
 import { places } from '../../domain/model'
 import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels, placeNames } from '../../ui/common'
-import { restRemaining, windDownDue } from '../../ui/Session'
+import { restRemaining } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
 import { Companion } from '../../ui/Campus'
 import { feelings, SwitchNote } from '../../ui/Feedback'

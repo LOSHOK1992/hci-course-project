@@ -20,7 +20,7 @@ export function scenario() {
       return snapshot
     },
     set(time: string) {
-      now = at(time)
+      now = time.includes('T') ? campusTime(time) : at(time)
     },
     send(command: Command) {
       snapshot = reducer(snapshot, { stamp: { id: String(++n), now }, command })

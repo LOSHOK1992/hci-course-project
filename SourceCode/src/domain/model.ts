@@ -26,6 +26,7 @@ const reminder = entity.extend({
   dueAt: instant,
   state: z.enum(['scheduled', 'deferred', 'muted', 'handled']),
   hiddenAt: instant.optional(),
+  returnedAt: instant.optional(),
   handledAt: instant.optional(),
   nextDueAt: instant.optional(),
 })

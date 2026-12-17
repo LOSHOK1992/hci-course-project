@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useApp, useNow } from '../app/state'
-import { currentActivity, currentStudy, prefersQuiet, activePath } from '../domain/selectors'
-import { elapsed, dayKey, timeOf } from '../domain/time'
-import type { Activity, Snapshot } from '../domain/model'
+import { currentActivity, windDownDue, prefersQuiet, activePath } from '../domain/selectors'
+import { elapsed } from '../domain/time'
+import type { Activity } from '../domain/model'
 import styles from './Session.module.css'
 
 let sound: AudioContext | undefined
@@ -53,15 +53,6 @@ export function restRemaining(activity: Activity, now: number) {
     ? Math.ceil((activity.deadline - now) / 1000)
     : (activity.plannedSec ?? 0) - elapsed(activity.runningSpans, now)
 }
-export function windDownDue(state: Snapshot, now: number) {
-  const time = state.preferences.closeTime
-  const last = state.windDowns[0]
-  return Boolean(
-    time &&
-    timeOf(now) >= time &&
-    (!last || (last.quietUntil <= now && dayKey(last.closedAt) !== dayKey(now))),
-  )
-}
 export function SessionNotice() {
   const { state, place } = useApp()
   const now = useNow()
@@ -94,16 +85,14 @@ export function SessionNotice() {
       </Link>
     )
   if (
-    a ||
-    quiet ||
     !windDownDue(state, now) ||
+    pathname === '/today' ||
     pathname === '/wind-down' ||
     pathname === '/settings' ||
     pathname === '/sleep' ||
     pathname.includes('records/')
   )
     return null
-  if (!currentStudy(state) && pathname === '/today') return null
   return (
     <Link className="notice" to="/wind-down">
       {state.preferences.closeTime} · 到睡前收尾时间了，给明天留句话

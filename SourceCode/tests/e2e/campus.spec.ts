@@ -40,6 +40,8 @@ test('四个入口和首页无横向溢出', async ({ page }) => {
   }
 })
 test('午休和跨午夜睡眠独立保存', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-18T14:00:00+08:00'))
+  await page.reload()
   await page.getByText('休息一下').click()
   await page.getByText('开始午休').click()
   await page.getByText('结束休息').click()
@@ -51,4 +53,5 @@ test('午休和跨午夜睡眠独立保存', async ({ page }) => {
   await expect(page.getByText(/7 小时 20 分钟/)).toBeVisible()
   await page.getByText('保存作息').click()
   await expect(page.getByText('00:25:00')).toBeVisible()
+  await expect(page.getByRole('link', { name: /夜间睡眠/ })).toContainText('07:20:00')
 })

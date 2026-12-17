@@ -15,7 +15,7 @@ import {
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, dailySummary } from '../../domain/selectors'
 import { campusTime, dayKey, localInput, timeOf, timerText } from '../../domain/time'
-import { overlappingSleep } from '../../domain/rules/rest'
+import { overlappingSleep, validSleepPoint } from '../../domain/rules/rest'
 import type { SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
 import { RestSound } from '../../ui/Session'
@@ -401,9 +401,10 @@ export function Sleep() {
   const { state } = useApp()
   const [params] = useSearchParams()
   const id = params.get('id')
+  const origin = useLocation().state
   const record = state.sleep.find((s) => s.id === id)
   if (id && !record) return <Missing to="/rest" />
-  return <SleepForm key={id} record={record} />
+  return <SleepForm key={id ?? origin?.date ?? 'new'} record={record} />
 }
 
 function SleepForm({ record }: { record?: SleepRecord }) {
@@ -413,13 +414,14 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const navigate = useNavigate()
   const origin = useLocation().state
   const requested = campusTime(origin?.date + 'T07:00')
-  const initialDay = Number.isFinite(requested) ? requested : now
-  const draft = !record ? state.sleepDraft : undefined
+  const dated = origin?.panel === 'trends' && Number.isFinite(requested)
+  const initialDay = dated ? requested : now
+  const draft = !record && !dated ? state.sleepDraft : undefined
   const [from, setFrom] = useState(() =>
     record
       ? localInput(record.asleepAt)
       : draft
-        ? draft.asleepAt
+        ? draft.asleepAt !== undefined
           ? localInput(draft.asleepAt)
           : ''
         : dayKey(initialDay - day) + 'T23:00',
@@ -428,7 +430,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
     record
       ? localInput(record.awakeAt)
       : draft
-        ? draft.awakeAt
+        ? draft.awakeAt !== undefined
           ? localInput(draft.awakeAt)
           : ''
         : dayKey(initialDay) + 'T07:00',
@@ -436,21 +438,36 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const start = campusTime(from)
   const end = campusTime(to)
   const mins = (end - start) / 60000
-  const overlap = mins > 0 ? overlappingSleep(state, start, end, record?.id) : undefined
+  const validStart = validSleepPoint(start, now)
+  const validEnd = validSleepPoint(end, now)
+  const overlap =
+    mins > 0 && validStart && validEnd ? overlappingSleep(state, start, end, record?.id) : undefined
   const error =
-    !from || !to
-      ? '请补全入睡和醒来时间，或先暂存一个时间点。'
-      : !(mins > 0)
-        ? '请核对日期，醒来时间需要晚于入睡时间。'
-        : overlap
-          ? '与已有作息重叠，请核对时间。'
-          : ''
+    (from && !validStart) || (to && !validEnd)
+      ? '入睡和醒来时间不能晚于现在，请核对日期和时间。'
+      : !from || !to
+        ? record || state.sleepDraft
+          ? '请补全入睡和醒来时间。'
+          : '请补全入睡和醒来时间，或先暂存一个时间点。'
+        : !(mins > 0)
+          ? '请核对日期，醒来时间需要晚于入睡时间。'
+          : overlap
+            ? '与已有作息重叠，请核对时间。'
+            : ''
   return (
     <RestScene
       now={now}
       title="记录睡眠"
       morning
-      heading={record ? '核对这次睡眠' : '昨晚睡得怎么样？'}
+      heading={
+        record
+          ? '核对这次睡眠'
+          : dated
+            ? '补记 ' + dayKey(initialDay).slice(5) + ' 醒来的睡眠'
+            : draft
+              ? '继续填写睡眠草稿'
+              : '昨晚睡得怎么样？'
+      }
     >
       <form
         className={styles.card}
@@ -480,6 +497,12 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             今天醒来
           </button>
         </div>
+        {dated && !record && state.sleepDraft && (
+          <div className={styles.line}>
+            <p>正在补记所选日期。另有一份睡眠草稿，补记其他时段不会清除它。</p>
+            <Link to="/sleep">继续填写睡眠草稿</Link>
+          </div>
+        )}
         {draft && (
           <div className={styles.line}>
             已载入草稿，尚未计入睡眠
@@ -505,6 +528,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             <input
               type="datetime-local"
               required
+              max={localInput(now)}
               value={from}
               onChange={(e) => setFrom(e.target.value)}
             />
@@ -517,16 +541,17 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             <input
               type="datetime-local"
               required
+              max={localInput(now)}
               value={to}
               onChange={(e) => setTo(e.target.value)}
             />
           </label>
         </div>
-        {!record && (
+        {!record && !state.sleepDraft && (
           <div className={styles.switches}>
             <button
               type="button"
-              disabled={!Number.isFinite(start)}
+              disabled={!validStart}
               onClick={() => {
                 send({ type: 'saveDraft', asleepAt: start })
                 navigate('/rest')
@@ -536,7 +561,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
             </button>
             <button
               type="button"
-              disabled={!Number.isFinite(end)}
+              disabled={!validEnd}
               onClick={() => {
                 send({ type: 'saveDraft', awakeAt: end })
                 navigate('/rest')
@@ -550,7 +575,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
           <div role="alert">
             {error}
             {overlap && (
-              <Link className={styles.entry} to={'/sleep?id=' + overlap.id}>
+              <Link className={styles.entry} state={origin} to={'/sleep?id=' + overlap.id}>
                 修改 {dayKey(overlap.asleepAt).slice(5)} {timeOf(overlap.asleepAt)} –{' '}
                 {dayKey(overlap.awakeAt).slice(5)} {timeOf(overlap.awakeAt)}
                 <ChevronRight size={17} />
