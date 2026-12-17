@@ -125,9 +125,10 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
           corrected: false,
         })
         schedule(s, study.id, stamp)
-      } else if (c.choice === 'later') schedule(s, study.id, stamp, 300)
+      } else if (c.choice === 'skip') schedule(s, study.id, stamp)
+      else if (c.choice === 'later') schedule(s, study.id, stamp, 300)
       else {
-        if (c.choice === 'mute' || c.choice === 'skip') r.state = 'muted'
+        if (c.choice === 'mute') r.state = 'muted'
         if (c.choice === 'defer') r.state = 'deferred'
         touch(r, now)
       }

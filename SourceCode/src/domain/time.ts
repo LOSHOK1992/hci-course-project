@@ -1,7 +1,10 @@
 import type { Span } from './model'
 
+export function elapsedMs(spans: Span[], now: number) {
+  return spans.reduce((ms, s) => ms + Math.max(0, (s.end ?? now) - s.start), 0)
+}
 export function elapsed(spans: Span[], now: number) {
-  return Math.floor(spans.reduce((ms, s) => ms + Math.max(0, (s.end ?? now) - s.start), 0) / 1000)
+  return Math.floor(elapsedMs(spans, now) / 1000)
 }
 export function closeSpan(spans: Span[], now: number) {
   const span = spans.at(-1)

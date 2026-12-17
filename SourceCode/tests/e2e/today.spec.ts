@@ -25,6 +25,33 @@ test('首页使用当前场景和自评，短休中优先返回原活动', async
   await expect(page).toHaveURL(original)
 })
 
+test('撤回图书馆安静偏好后，首页和运动页都推荐步行', async ({ page }) => {
+  await page.getByLabel('选择场景').selectOption('library')
+  await expect(page.getByText('离屏短休')).toBeVisible()
+  await page.getByRole('link', { name: '设置' }).click()
+  await page.getByLabel('图书馆优先安静活动').uncheck()
+  await page.getByText('返回今天').click()
+  await page.getByText('去走走').click()
+  await expect(page.getByRole('button', { name: '步行', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByText('安静地动一动')).toHaveCount(0)
+  await page.getByLabel('选择场景').selectOption('dorm')
+  await expect(page.getByText('安静地动一动')).toBeVisible()
+})
+
+test('首页跨日睡眠按小时和分钟显示，窄屏不溢出', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 })
+  await page.getByText('补记睡眠').click()
+  await page.getByLabel('入睡时间').fill('2026-12-16T23:50')
+  await page.getByLabel('醒来时间').fill('2026-12-17T07:10')
+  await page.getByText('保存作息').click()
+  const sleep = page.getByRole('link', { name: /昨夜睡眠/ })
+  await expect(sleep).toContainText(/7\s*小时\s*20\s*分/)
+  expect(await sleep.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
 test('杉团跟随学习与静音状态，设置和进度可恢复', async ({ page }) => {
   const hero = page.getByRole('region', { name: '当前状态' })
   await page.getByText('专注学习').click()

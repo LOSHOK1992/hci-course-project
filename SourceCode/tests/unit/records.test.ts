@@ -42,6 +42,16 @@ describe('学习与运动共用同一段记录', () => {
     expect(ctx.state.breaks).toHaveLength(0)
     expect(currentReminder(ctx.state)?.hiddenAt).toBeUndefined()
   })
+  it('跳过只关闭本次核实，不补记、不静音，下个间隔仍会提醒', () => {
+    const ctx = libraryReturn()
+    ctx.send({ type: 'respondReminder', reminderId: 'r-1', choice: 'skip' })
+    ctx.send({ type: 'visibility', hidden: false })
+    expect(ctx.state.activities).toHaveLength(0)
+    expect(studySeconds(ctx.state, ctx.state.studies[0]!, ctx.clock.now())).toBe(52 * 60)
+    expect(currentReminder(ctx.state)).toMatchObject({ state: 'scheduled', dueAt: at('15:42') })
+    expect(selectAvatarView(ctx.state, at('15:41')).reminder).toBe('none')
+    expect(selectAvatarView(ctx.state, at('15:42')).reminder).toBe('due')
+  })
   it('T02 主动暂停只扣一次，两项活动共享间歇，重复结算幂等', () => {
     const ctx = scenario()
     const { send, set } = ctx

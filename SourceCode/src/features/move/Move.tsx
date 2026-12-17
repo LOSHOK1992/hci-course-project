@@ -7,6 +7,7 @@ import {
   currentStudy,
   dailySummary,
   isMove,
+  prefersQuiet,
   walkIssue,
 } from '../../domain/selectors'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
@@ -25,14 +26,13 @@ const ideas = {
   other: ['在桌旁舒展一下', '坐着活动一下手腕', '站起来伸个懒腰'],
 }
 
-function Setup({ onWalk }: { onWalk: () => void }) {
+function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const { place, state } = useApp()
   const launch = useLaunch()
   const [picked, setPicked] = useState<Sport>()
   const [index, setIndex] = useState(0)
   const [minutes, setMinutes] = useState('5')
   const [custom, setCustom] = useState(false)
-  const quiet = place === 'library' || place === 'dorm'
   const kind = picked ?? (quiet ? 'other' : 'walk')
   const indoor = place && place !== 'outdoor'
   const tip =
@@ -237,11 +237,12 @@ export function Move() {
   const [log, setLog] = useState(false)
   const active = currentActivity(state)
   if (active && isMove(active)) return <Navigate replace to={'/move/' + active.id} />
+  const quiet = place === 'dorm' || prefersQuiet(state, place)
   const heading = active
     ? '先回到当前活动'
     : log
       ? '补记刚才的步行'
-      : place === 'dorm' || place === 'library'
+      : quiet
         ? '安静地动一动'
         : '出发，动一动！'
   return (
@@ -253,7 +254,7 @@ export function Move() {
           {log ? (
             <WalkForm now={now} back={() => setLog(false)} />
           ) : (
-            <Setup onWalk={() => setLog(true)} />
+            <Setup quiet={quiet} onWalk={() => setLog(true)} />
           )}
           <Ongoing />
           <TodayMoves now={now} />

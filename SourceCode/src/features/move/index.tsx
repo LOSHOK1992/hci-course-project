@@ -83,18 +83,32 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const moving = isMove(activity)
   const seconds = elapsed(activity.runningSpans, now)
   const remaining = (activity.plannedSec ?? 0) - seconds
+  const breakDone = mode === 'break' && remaining <= 0
   const active = activity.status === 'active'
   const back = study ? '/study/' + study.id : '/today'
   const buttons = moving ? styles.buttons : nap ? restStyles.buttons : 'row'
   const controls = !settle && (
     <div className={buttons}>
-      <button
-        className={moving ? '' : 'secondary'}
-        onClick={() => send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })}
-      >
-        {moving && (active ? <Pause size={18} /> : <Play size={18} />)}
-        {active ? '暂停' : '继续'}
-      </button>
+      {breakDone ? (
+        (activity.plannedSec ?? 0) <= 86400 - 60 && (
+          <button
+            className="secondary"
+            onClick={() => send({ type: 'extendBreak', activityId: id })}
+          >
+            再休息 1 分钟
+          </button>
+        )
+      ) : (
+        <button
+          className={moving ? '' : 'secondary'}
+          onClick={() =>
+            send({ type: active ? 'pauseActivity' : 'resumeActivity', activityId: id })
+          }
+        >
+          {moving && (active ? <Pause size={18} /> : <Play size={18} />)}
+          {active ? '暂停' : '继续'}
+        </button>
+      )}
       <button
         className={moving ? 'secondary' : ''}
         onClick={() => {
@@ -214,12 +228,10 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   }
   return (
     <Page title={labels[activity.kind]}>
-      <BreakTimer
-        title={remaining <= 0 ? '计时已结束' : '剩余时间'}
-        seconds={Math.max(remaining, 0)}
-      >
+      <BreakTimer title={breakDone ? '计时已结束' : '剩余时间'} seconds={Math.max(remaining, 0)}>
         <p>
-          计划 {Number(activity.plannedSec) / 60} 分钟 · {active ? '计时中' : '已暂停'}
+          计划 {Number(activity.plannedSec) / 60} 分钟 ·{' '}
+          {breakDone ? '已到点' : active ? '计时中' : '已暂停'}
         </p>
         {controls}
       </BreakTimer>

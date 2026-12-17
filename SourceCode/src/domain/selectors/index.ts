@@ -1,4 +1,4 @@
-import type { Activity, Snapshot, StudySession } from '../model'
+import type { Activity, Place, Snapshot, StudySession } from '../model'
 import type { AvatarView, ContextHint } from '../../ports'
 import { dayKey, elapsed } from '../time'
 
@@ -22,8 +22,12 @@ export function studySeconds(s: Snapshot, study: StudySession, now: number) {
   return Math.max(0, elapsed(study.runningSpans, now) - deductions)
 }
 export const isMove = (a: Pick<Activity, 'kind'>) => a.kind !== 'nap' && a.kind !== 'break'
+export function prefersQuiet(s: Snapshot, place: Place | undefined) {
+  return place !== undefined && s.preferences.quietPlaces.includes(place)
+}
 export function dailySummary(s: Snapshot, now: number) {
   const day = dayKey(now)
+  const breaks = s.breaks.filter((b) => b.confirmedAt !== null && dayKey(b.confirmedAt) === day)
   const activities = s.activities.filter(
     (a) => a.status === 'confirmed' && dayKey(a.endedAt ?? a.createdAt) === day,
   )
@@ -34,8 +38,8 @@ export function dailySummary(s: Snapshot, now: number) {
     activities,
     movement,
     moveSec: movement.reduce((n, a) => n + (a.actualSec ?? 0), 0),
-    breakCount: s.breaks.filter((b) => b.confirmedAt !== null && dayKey(b.confirmedAt) === day)
-      .length,
+    breaks,
+    breakCount: breaks.length,
     sleep,
     sleepSec: sleep.reduce((n, v) => n + (v.awakeAt - v.asleepAt) / 1000, 0),
     feedback,

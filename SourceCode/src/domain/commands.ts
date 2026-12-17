@@ -19,7 +19,7 @@ export type StudyCommand =
 export type MoveCommand =
   | { type: 'logWalk'; start: number; end: number }
   | { type: 'startActivity'; kind: Activity['kind']; plannedSec: number | null }
-  | { type: 'extendNap'; activityId: string }
+  | { type: 'extendNap' | 'extendBreak'; activityId: string }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
   | {
       type: 'confirmActivity'

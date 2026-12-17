@@ -1,17 +1,18 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, ChevronRight, Moon, Plus, Sprout, Sun } from 'lucide-react'
+import { ArrowRight, ChevronDown, ChevronRight, Moon, Plus, Sprout, Sun } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import {
   activePath,
   currentActivity,
   currentStudy,
   dailySummary,
+  prefersQuiet,
   selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
 import type { Place, Snapshot } from '../../domain/model'
-import { dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
+import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { CampusHeader, Companion } from '../../ui/Campus'
@@ -43,6 +44,13 @@ function getPrompt(
   const view = selectAvatarView(state, now)
   if (path && activity) {
     const seconds = elapsed(activity.runningSpans, now)
+    if (activity.kind === 'break' && activity.plannedSec !== null && seconds >= activity.plannedSec)
+      return {
+        title: '离屏短休已到点',
+        message: '回去确认休息记录，或再休息一分钟。',
+        cta: '返回活动',
+        to: path,
+      }
     return {
       title: labels[activity.kind] + (activity.status === 'paused' ? '已暂停' : '中'),
       message: '已计时 ' + timerText(seconds),
@@ -70,7 +78,7 @@ function getPrompt(
       cta: '记录睡眠',
       to: '/sleep',
     }
-  const quiet = place === 'library' && state.preferences.quietPlaces.includes('library')
+  const quiet = prefersQuiet(state, place)
   if (answer === '眼睛累' || answer === '有点紧张' || quiet) {
     const reason =
       answer === '眼睛累'
@@ -235,24 +243,52 @@ function Feelings({ summary }: { summary: Summary }) {
   )
 }
 
+function BreakDetails({ breaks }: Pick<Summary, 'breaks'>) {
+  const { state } = useApp()
+  return (
+    <section className={styles.breaks} aria-label="今日学习间歇">
+      <h3>今日学习间歇</h3>
+      {breaks.map((entry) => {
+        const study = state.studies.find((s) => s.id === entry.studyId)
+        const activities = state.activities.filter(
+          (a) => a.breakId === entry.id && a.status === 'confirmed',
+        )
+        return (
+          <article key={entry.id}>
+            <b>{study?.title ?? '学习任务'}</b>
+            <p>
+              {dayKey(entry.windowStart)} · {timeOf(entry.windowStart)} 开始
+              {entry.mode === 'backfill' && ' · 返回后补记'}
+            </p>
+            {activities.map((a) => (
+              <p key={a.id}>
+                {labels[a.kind]} · {a.actualSec === null ? '时长待补' : timerText(a.actualSec)}
+                {' · '}
+                {a.source === 'manual'
+                  ? '本人填写'
+                  : a.source === 'pose'
+                    ? '识别后确认'
+                    : '应用计时'}
+                {a.corrected && ' · 本人修正'}
+              </p>
+            ))}
+          </article>
+        )
+      })}
+    </section>
+  )
+}
+
 function Footprints({ summary }: { summary: Summary }) {
+  const [expanded, setExpanded] = useState(false)
   const sleep = summary.sleep[0]
+  const minutes = Math.floor(summary.sleepSec / 60)
   const known = summary.movement.some((v) => v.actualSec !== null)
-  const values = [
-    { label: '学习间歇', value: summary.breakCount || null, unit: '次', to: '/study' },
-    {
-      label: '运动时长',
-      value: known ? Math.round(summary.moveSec / 60) : null,
-      unit: '分钟',
-      to: '/move',
-    },
-    {
-      label: '昨夜睡眠',
-      value: sleep ? Number((summary.sleepSec / 3600).toFixed(1)) : null,
-      unit: '小时',
-      to: sleep ? '/sleep?id=' + sleep.id : '/sleep',
-    },
-  ]
+  const pending = (
+    <span aria-label="待记录" className={styles.pending}>
+      —
+    </span>
+  )
   return (
     <section className={styles.box}>
       <div className={styles.bar}>
@@ -263,24 +299,45 @@ function Footprints({ summary }: { summary: Summary }) {
         </Link>
       </div>
       <div className={styles.stats}>
-        {values.map(({ label, value, unit, to }) => (
-          <Link key={label} to={to}>
+        {summary.breakCount ? (
+          <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             <span>
-              {value === null ? (
-                <span aria-label="待记录" className={styles.pending}>
-                  —
-                </span>
-              ) : (
-                <>
-                  {to === '/study' && <span className={styles.bloom} aria-hidden="true" />}
-                  <strong>{value}</strong> {unit}
-                </>
-              )}
+              <span className={styles.bloom} aria-hidden="true" />
+              <strong>{summary.breakCount}</strong> 次
             </span>
-            <small>{label}</small>
+            <small>
+              学习间歇
+              <ChevronDown size={14} aria-hidden="true" />
+            </small>
+          </button>
+        ) : (
+          <Link to="/study">
+            {pending}
+            <small>学习间歇</small>
           </Link>
-        ))}
+        )}
+        <Link to="/move">
+          {known ? (
+            <span>
+              <strong>{Math.round(summary.moveSec / 60)}</strong> 分钟
+            </span>
+          ) : (
+            pending
+          )}
+          <small>运动时长</small>
+        </Link>
+        <Link to={sleep ? '/sleep?id=' + sleep.id : '/sleep'}>
+          {sleep ? (
+            <span className={styles.sleep}>
+              <strong>{Math.floor(minutes / 60)}</strong>小时<strong>{minutes % 60}</strong>分
+            </span>
+          ) : (
+            pending
+          )}
+          <small>昨夜睡眠</small>
+        </Link>
       </div>
+      {expanded && summary.breakCount > 0 && <BreakDetails breaks={summary.breaks} />}
     </section>
   )
 }

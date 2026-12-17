@@ -1,7 +1,7 @@
 import type { MoveCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
 import { currentStudy, currentActivity, walkIssue } from '../selectors'
-import { closeSpan, elapsed } from '../time'
+import { closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 
 export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
@@ -76,7 +76,27 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   }
   if (!active || active.id !== c.activityId) return
   const b = s.breaks.find((v) => v.id === active.breakId)
+  // A completed short break excludes time spent waiting for the user to return.
+  const overrunMs =
+    active.kind === 'break' && active.plannedSec !== null
+      ? elapsedMs(active.runningSpans, now) - active.plannedSec * 1000
+      : null
+  const stopAt = now - Math.max(0, overrunMs ?? 0)
   switch (c.type) {
+    case 'extendBreak': {
+      if (
+        overrunMs === null ||
+        overrunMs < 0 ||
+        !active.plannedSec ||
+        active.plannedSec > 86400 - 60
+      )
+        return
+      closeSpan(active.runningSpans, stopAt)
+      active.plannedSec += 60
+      active.runningSpans.push({ start: now, end: null })
+      active.status = 'active'
+      break
+    }
     case 'extendNap': {
       if (active.kind !== 'nap' || !active.plannedSec) return
       const target = Math.max(active.plannedSec, elapsed(active.runningSpans, now)) + 300
@@ -86,7 +106,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     }
     case 'pauseActivity':
       if (active.status !== 'active') return
-      closeSpan(active.runningSpans, now)
+      closeSpan(active.runningSpans, stopAt)
       active.status = 'paused'
       break
     case 'resumeActivity':
@@ -109,7 +129,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
         (c.count !== null && (!Number.isSafeInteger(c.count) || c.count < 0))
       )
         return
-      closeSpan(active.runningSpans, now)
+      closeSpan(active.runningSpans, stopAt)
       active.endedAt = now
       active.status = 'confirmed'
       active.actualSec = c.seconds

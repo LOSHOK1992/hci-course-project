@@ -21,6 +21,7 @@ import {
   currentActivity,
   currentReminder,
   currentStudy,
+  prefersQuiet,
   selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
@@ -36,7 +37,7 @@ import styles from './Study.module.css'
 function Desk({ now, children, session }: { now: number; children: ReactNode; session?: Session }) {
   const { place, state } = useApp()
   const running = state.runtime.activeRef?.kind === 'study'
-  const quiet = place === 'library'
+  const quiet = prefersQuiet(state, place)
   return (
     <div className={campus.page}>
       <CampusHeader title="学习" now={now} />
@@ -48,7 +49,7 @@ function Desk({ now, children, session }: { now: number; children: ReactNode; se
               ? running
                 ? '本次学习'
                 : '已暂停'
-              : quiet
+              : place === 'library'
                 ? '南理工 · 图书馆'
                 : '南理工 · 图书馆窗景'}
             {quiet && ' · 安静'}
