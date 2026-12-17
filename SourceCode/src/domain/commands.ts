@@ -1,4 +1,4 @@
-import type { FatigueLabel, Goal, Activity, Place, Preferences } from './model'
+import type { FatigueLabel, Goal, Activity, TimedKind, Place, Preferences } from './model'
 
 export type StudyCommand =
   | { type: 'recordFatigue'; studyId: string; tags: FatigueLabel[] }
@@ -18,13 +18,20 @@ export type StudyCommand =
   | { type: 'visibility'; hidden: boolean }
 
 export type MoveCommand =
+  | {
+      type: 'confirmBreathing'
+      studyId: string
+      spans: { start: number; end: number }[]
+      place?: Place
+      before?: string
+    }
   | { type: 'setGoal'; goal: Pick<Goal, 'unit' | 'target'>; nextWeek: boolean }
   | { type: 'pauseGoal'; paused: boolean }
   | { type: 'cancelNextGoal' }
   | { type: 'logWalk'; start: number; end: number; place?: Place; mergeId?: string }
   | {
       type: 'startActivity'
-      kind: Activity['kind']
+      kind: TimedKind
       plannedSec: number | null
       place?: Place
       before?: string
@@ -41,6 +48,7 @@ export type MoveCommand =
       seconds: number
       count: number | null
       source: Activity['source']
+      countSource?: Activity['countSource']
       corrected: boolean
     }
   | {

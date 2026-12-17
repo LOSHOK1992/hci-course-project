@@ -13,6 +13,23 @@ type Summary = ReturnType<typeof dailySummary>
 const headings = { breaks: '学习间歇', movement: '运动时长', sleep: '昨夜睡眠' }
 type Panel = keyof typeof headings
 
+export function UnverifiedBreaks({ intervals }: { intervals: Summary['unverified'] }) {
+  if (!intervals.length) return null
+  return (
+    <p>
+      另有 {intervals.length} 段离屏时间未核实，未计入间歇，也未扣减学习时长。
+      {intervals.map(({ id, hiddenAt, returnedAt }) => (
+        <span key={id}>
+          {' '}
+          {dayKey(hiddenAt).slice(5)} {timeOf(hiddenAt)} –{' '}
+          {dayKey(hiddenAt) !== dayKey(returnedAt) && dayKey(returnedAt).slice(5) + ' '}
+          {timeOf(returnedAt)}
+        </span>
+      ))}
+    </p>
+  )
+}
+
 export function UndoNotice() {
   const { undoDelete, dismissUndo } = useApp()
   if (!undoDelete) return null
@@ -45,7 +62,7 @@ function ActivityRow({ activity: a, panel }: { activity: Activity; panel: Panel 
       </b>
       <p>
         {timeOf(a.startedAt ?? interval?.windowStart ?? a.createdAt)} –{' '}
-        {timeOf(a.endedAt ?? a.createdAt)} · {activitySource(a)}
+        {timeOf(a.endedAt ?? interval?.windowEnd ?? a.createdAt)} · {activitySource(a)}
       </p>
       {study && panel !== 'breaks' && <p>关联学习 · {study.title}</p>}
       {after && <p>结束后 · {after.answer}</p>}
@@ -69,7 +86,8 @@ function Details({ panel, summary, now }: { panel: Panel; summary: Summary; now:
       </h3>
       {panel === 'breaks' && (
         <>
-          {!summary.breakCount && (
+          <UnverifiedBreaks intervals={summary.unverified} />
+          {!summary.breakCount && !summary.unverified.length && (
             <p>
               {summary.breakKnown ? '今天已结束的学习没有记录间歇。' : '还没有学习间歇记录。'}{' '}
               <Link to="/study">前往学习</Link>
@@ -210,6 +228,9 @@ export function Footprints({ summary, now }: { summary: Summary; now: number }) 
               {headings[key]}
               <ChevronDown size={13} aria-hidden="true" />
             </small>
+            {key === 'breaks' && summary.unverified.length > 0 && (
+              <small>{summary.unverified.length} 段未核实</small>
+            )}
           </button>
         ))}
       </div>

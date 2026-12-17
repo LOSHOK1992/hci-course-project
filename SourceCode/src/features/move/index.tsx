@@ -18,6 +18,7 @@ function CountField({ activityId }: { activityId: string }) {
   const { services } = useApp()
   const [value, setValue] = useState('')
   const [status, setStatus] = useState('')
+  const [source, setSource] = useState<'manual' | 'pose'>('manual')
   const counter = useRef<ReturnType<typeof services.counter> | null>(null)
   useEffect(() => {
     const adapter = services.counter()
@@ -36,8 +37,10 @@ function CountField({ activityId }: { activityId: string }) {
         activityId,
         (event) => {
           if (controller.signal.aborted) return
-          if (event.type === 'sample') setValue(String(event.count))
-          else setStatus(event.state)
+          if (event.type === 'sample') {
+            setSource(event.source)
+            setValue(String(event.count))
+          } else setStatus(event.state)
         },
         controller.signal,
       )
@@ -52,11 +55,13 @@ function CountField({ activityId }: { activityId: string }) {
   return (
     <label>
       动作次数（选填）
+      <input type="hidden" name="countSource" value={source} />
       <input
         name="count"
         value={value}
         onChange={(e) => {
           const raw = e.target.value
+          setSource('manual')
           setValue(raw)
           counter.current?.input?.(raw === '' ? NaN : Number(raw))
         }}
@@ -182,7 +187,8 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
           seconds: actual,
           count: count ? Number(count) : null,
           corrected: actual !== seconds,
-          source: count ? 'manual' : 'timer',
+          source: 'timer',
+          countSource: count ? (data.get('countSource') === 'pose' ? 'pose' : 'manual') : undefined,
         })
         navigate(back, { replace: true, state: { feedbackId: id } })
       }}

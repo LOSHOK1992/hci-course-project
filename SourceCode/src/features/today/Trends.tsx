@@ -8,6 +8,7 @@ import { dayKey, campusTime, timeOf, timerText } from '../../domain/time'
 import { CampusHeader } from '../../ui/Campus'
 import { labels } from '../../ui/common'
 import { FeedbackPrompt } from '../../ui/Feedback'
+import { UnverifiedBreaks } from './Overview'
 import { activitySource } from '../../ui/RecordActions'
 import campus from '../../ui/Campus.module.css'
 import styles from './Trends.module.css'
@@ -23,6 +24,11 @@ function format(key: Metric, value: number | null) {
   return n > 0 && n < 0.1 ? '<0.1' : String(Math.round(n * 10) / 10)
 }
 type Day = ReturnType<typeof trendDays>[number]
+function metricText(day: Day, key: Metric) {
+  const value = day.values[key]
+  const suffix = key === 'breaks' && day.summary.unverified.length ? '（有未核实区间）' : ''
+  return (value === null ? '未记录' : format(key, value) + units[key]) + suffix
+}
 function Sources({ day, visible, search }: { day: Day; visible: Metric[]; search: string }) {
   const { state } = useApp()
   const { date, summary, values } = day
@@ -50,7 +56,10 @@ function Sources({ day, visible, search }: { day: Day; visible: Metric[]; search
               {b.mode === 'backfill' ? '本人核实' : '暂停学习'}
             </p>
           ))}
-          {values.breaks === 0 && <p>当天已结束学习，没有确认的间歇。</p>}
+          <UnverifiedBreaks intervals={summary.unverified} />
+          {values.breaks === 0 && !summary.unverified.length && (
+            <p>当天已结束学习，没有确认的间歇。</p>
+          )}
           {values.breaks === null && (
             <p>
               只统计本人确认的间歇。<Link to="/study">前往学习</Link>
@@ -223,14 +232,7 @@ export function Trends() {
                 onClick={() => update({ day: d.date })}
               >
                 {d.date.slice(5)} ·{' '}
-                {shown
-                  .map(
-                    (k) =>
-                      titles[k] +
-                      ' ' +
-                      (d.values[k] === null ? '未记录' : format(k, d.values[k]) + units[k]),
-                  )
-                  .join(' / ')}
+                {shown.map((k) => titles[k] + ' ' + metricText(d, k)).join(' / ')}
               </button>
             ))}
           </div>
@@ -265,17 +267,7 @@ export function Trends() {
               <button
                 key={d.date}
                 aria-pressed={chosen === d}
-                aria-label={
-                  d.date +
-                  ' ' +
-                  shown
-                    .map(
-                      (k) =>
-                        titles[k] +
-                        (d.values[k] === null ? '未记录' : format(k, d.values[k]) + units[k]),
-                    )
-                    .join(' ')
-                }
+                aria-label={d.date + ' ' + shown.map((k) => titles[k] + metricText(d, k)).join(' ')}
                 onClick={() => update({ day: d.date })}
               >
                 <b>{length > 7 ? d.date.slice(5).replace('-', '/') : d.date.slice(-2) + ' 日'}</b>
@@ -285,6 +277,7 @@ export function Trends() {
                   return (
                     <span data-metric={key} key={key} className={styles.point}>
                       {format(key, value)}
+                      {key === 'breaks' && d.summary.unverified.length > 0 && '*'}
                       <span className={styles.track}>
                         {value !== null && (
                           <i
@@ -301,6 +294,10 @@ export function Trends() {
         )}
         <p>
           {length > 7 && !list ? '可横向滑动。' : ''}
+          {!list &&
+            shown.includes('breaks') &&
+            days.some((d) => d.summary.unverified.length) &&
+            '星号 * 表示有未核实区间，数字仅含已确认间歇。'}
           点日期查看来源。各行独立缩放，横线表示缺少记录。睡眠按醒来日统计，图中变化仅供对照。
         </p>
       </section>

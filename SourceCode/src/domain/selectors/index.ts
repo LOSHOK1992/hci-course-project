@@ -21,7 +21,16 @@ export function studySeconds(s: Snapshot, study: StudySession, now: number) {
     .reduce((sum, b) => sum + (b.deductSec ?? 0), 0)
   return Math.max(0, elapsed(study.runningSpans, now) - deductions)
 }
-export const isMove = (a: Pick<Activity, 'kind'>) => a.kind !== 'nap' && a.kind !== 'break'
+export const isMove = (a: Pick<Activity, 'kind'>) =>
+  a.kind !== 'nap' && a.kind !== 'break' && a.kind !== 'breathing'
+export function durationInfo(a: Activity) {
+  // Older clients marked the entire timed activity as manual when a count was typed.
+  const original = a.runningSpans.length ? elapsed(a.runningSpans, a.endedAt ?? a.createdAt) : null
+  const timed = a.source === 'timer' || original !== null
+  const changed =
+    a.durationCorrected ?? (a.corrected && (original === null || a.actualSec !== original))
+  return { original, timed, changed }
+}
 export function prefersQuiet(s: Snapshot, place: Place | undefined) {
   return place !== undefined && s.preferences.quietPlaces.includes(place)
 }
@@ -49,8 +58,24 @@ export function pendingSwitch(s: Snapshot, place: Place | undefined) {
   }
 }
 
+export function unverifiedReturns(s: Snapshot) {
+  return s.reminders.flatMap((r) =>
+    r.hiddenAt === undefined
+      ? []
+      : [
+          {
+            id: r.id,
+            studyId: r.studyId,
+            hiddenAt: r.hiddenAt,
+            returnedAt: r.returnedAt ?? r.dueAt,
+          },
+        ],
+  )
+}
+
 export function dailySummary(s: Snapshot, now: number) {
   const day = dayKey(now)
+  const unverified = unverifiedReturns(s).filter((r) => dayKey(r.returnedAt) === day)
   const breaks = s.breaks.filter((b) => b.confirmedAt !== null && dayKey(b.confirmedAt) === day)
   const activities = s.activities.filter(
     (a) => a.status === 'confirmed' && dayKey(a.endedAt ?? a.createdAt) === day,
@@ -63,9 +88,12 @@ export function dailySummary(s: Snapshot, now: number) {
     movement,
     moveSec: movement.reduce((n, a) => n + (a.actualSec ?? 0), 0),
     breaks,
+    unverified,
     breakCount: breaks.length,
     breakKnown:
-      breaks.length > 0 || s.studies.some((v) => v.endedAt !== null && dayKey(v.endedAt) === day),
+      breaks.length > 0 ||
+      unverified.length > 0 ||
+      s.studies.some((v) => v.endedAt !== null && dayKey(v.endedAt) === day),
     sleep,
     sleepSec: sleep.reduce((n, v) => n + (v.awakeAt - v.asleepAt) / 1000, 0),
     feedback,

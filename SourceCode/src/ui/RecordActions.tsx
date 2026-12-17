@@ -1,13 +1,29 @@
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useApp } from '../app/state'
 import type { Activity, SleepRecord } from '../domain/model'
-import { isMove } from '../domain/selectors'
+import { timerText } from '../domain/time'
+import { isMove, durationInfo } from '../domain/selectors'
 import { ConfirmButton, labels } from './common'
 
 export function activitySource(a: Activity) {
-  const source =
-    a.source === 'manual' ? '本人填写' : a.source === 'pose' ? '摄像头识别后确认' : '应用计时'
-  return source + (a.corrected ? ' · 本人修正' : '')
+  const { original, timed, changed } = durationInfo(a)
+  const duration =
+    a.actualSec === null
+      ? '时长待补'
+      : '时长 · ' +
+        (timed ? '应用计时' : '本人填写') +
+        (changed
+          ? (original === null ? '' : '（原计时 ' + timerText(original) + '）') + ' · 本人修正'
+          : '')
+  const count =
+    a.count === null
+      ? ''
+      : ' / 次数 · ' +
+        a.count +
+        ' 次 · ' +
+        ((a.countSource ?? a.source) === 'pose' ? '摄像头识别后确认' : '本人填写') +
+        (a.countCorrected ? ' · 本人修正' : '')
+  return duration + count
 }
 
 export function useRecordReturn() {

@@ -261,7 +261,7 @@ export function Rest() {
       {!activity && (
         <Link className={styles.breathe} to="/rest/breathe">
           <span>呼吸引导</span>
-          <small>先试一个周期</small>
+          <small>{currentStudy(state) ? '练完可确认间歇' : '先试一个周期'}</small>
           <ChevronRight size={18} />
         </Link>
       )}

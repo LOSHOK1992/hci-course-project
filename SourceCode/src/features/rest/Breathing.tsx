@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Wind, ArrowLeft, Volume2 } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, prefersQuiet } from '../../domain/selectors'
+import { BeforeFeeling } from '../../ui/Feedback'
 import { CampusHeader } from '../../ui/Campus'
 import { Ongoing } from '../../ui/common'
 import { enableChime, playChime } from '../../ui/Session'
@@ -16,10 +17,13 @@ const rhythms = [
 ]
 const cues = ['图形', '文字', '声音'] as const
 type Cue = (typeof cues)[number]
-type Round = { start: number; cycles: number; trial: boolean; paused?: number }
+type Segment = { start: number; end: number }
+type Round = { start: number; trial: boolean; paused?: number; completed: Segment[] }
 export function Breathing() {
   const { state, services, place, send } = useApp()
   const now = useNow()
+  const navigate = useNavigate()
+  const [before, setBefore] = useState<string>()
   const back = useLocation().state?.windDown ? '/wind-down' : '/rest'
   const study = currentStudy(state)
   const running = state.runtime.activeRef?.kind === 'study'
@@ -32,8 +36,19 @@ export function Breathing() {
   const { inhale, exhale } = rhythms[pace]!
   const duration = inhale + exhale
   const time = round ? Math.max(0, Math.floor(((round.paused ?? now) - round.start) / 1000)) : 0
-  const cycles = Math.floor(time / duration)
-  const done = !!round && cycles >= round.cycles
+  const target = round?.trial ? 1 : 5
+  const prior =
+    round?.completed.reduce((n, span) => n + (span.end - span.start) / (duration * 1000), 0) ?? 0
+  const cycles = Math.min(target, prior + Math.floor(time / duration))
+  const done = !!round && cycles === target
+  function completedSpans() {
+    if (!round) return []
+    if (cycles === prior) return round.completed
+    return [
+      ...round.completed,
+      { start: round.start, end: round.start + (cycles - prior) * duration * 1000 },
+    ]
+  }
   const paused = !!round?.paused && !done
   const playing = !!round && !done && !paused
   const current = time % duration
@@ -57,11 +72,12 @@ export function Breathing() {
   useEffect(() => {
     if (playing && sound) playChime(incoming ? 660 : 440)
   }, [playing, sound, incoming, cycles])
-  function start(trial: boolean, count: number) {
+  function start(trial: boolean, completed: Segment[] = []) {
     window.scrollTo(0, 0)
     if (sound) enableChime()
     if (running && study) send({ type: 'pauseStudy', studyId: study.id })
-    setRound({ start: clock.now(), cycles: count, trial })
+    if (trial) setBefore(undefined)
+    setRound({ start: clock.now(), completed, trial })
   }
   const label = !round
     ? '准备好了吗？'
@@ -101,26 +117,54 @@ export function Breathing() {
               {round
                 ? round.trial
                   ? '试练 · 1 个周期'
-                  : '本轮 ' +
-                    Math.min(cycles + (done ? 0 : 1), round.cycles) +
-                    ' / ' +
-                    round.cycles +
-                    ' 个周期'
+                  : '本轮 ' + Math.min(cycles + 1, target) + ' / ' + target + ' 个周期'
                 : '按自然节奏呼吸，随时可以停下'}
             </div>
           </section>
           <section className={styles.controls}>
+            {study && done && round?.trial && <BeforeFeeling value={before} onChange={setBefore} />}
+            {study && done && !round?.trial && (
+              <>
+                <p>
+                  已完成 5 个周期，共 {duration * 5} 秒。
+                  {state.runtime.openBreakId
+                    ? '将并入这次学习间歇，不重复计次。'
+                    : '确认后计入一次学习间歇。'}
+                </p>
+                <button
+                  onClick={() => {
+                    const id = send({
+                      type: 'confirmBreathing',
+                      studyId: study.id,
+                      spans: completedSpans(),
+                      place,
+                      before,
+                    })
+                    navigate('/study/' + study.id, {
+                      replace: true,
+                      state: { feedbackId: 'a-' + id },
+                    })
+                  }}
+                >
+                  确认记录并返回学习
+                </button>
+              </>
+            )}
             <div className="row">
               {!round ? (
-                <button onClick={() => start(true, 1)}>试一个周期</button>
+                <button onClick={() => start(true)}>试一个周期</button>
               ) : done ? (
-                <button onClick={() => start(false, 5)}>
+                <button
+                  className={study && !round.trial ? 'secondary' : undefined}
+                  onClick={() => {
+                    if (!round.trial) setBefore(undefined)
+                    start(false)
+                  }}
+                >
                   {round.trial ? '继续练习 5 个周期' : '再练一轮'}
                 </button>
               ) : paused ? (
-                <button onClick={() => start(round.trial, round.cycles - cycles)}>
-                  从新周期继续
-                </button>
+                <button onClick={() => start(round.trial, completedSpans())}>从新周期继续</button>
               ) : (
                 <button onClick={() => setRound({ ...round, paused: clock.now() })}>
                   暂停练习
@@ -131,11 +175,20 @@ export function Breathing() {
                   停止练习
                 </button>
               )}
-              <Link to={back}>{done && !round?.trial ? '完成并返回' : '退出引导'}</Link>
+              {!(study && done && !round?.trial) && (
+                <Link to={back}>{done && !round?.trial ? '完成并返回' : '退出引导'}</Link>
+              )}
             </div>
-            {running && <p>开始试练会暂停当前学习，返回任务后可手动继续。</p>}
+            {study && !round && (
+              <p>
+                {running && '开始试练会暂停学习。'}正式完成 5
+                个周期后可确认记录为学习间歇，试练或中途退出不计入。
+              </p>
+            )}
             {study && !running && (
-              <Link to={'/study/' + study.id}>返回学习任务 · {study.title}</Link>
+              <Link to={'/study/' + study.id}>
+                {done && !round?.trial && '不记录，'}返回学习任务 · {study.title}
+              </Link>
             )}
             {done && round?.trial && <p>这个节奏舒服吗？可以继续，也可以换个节奏再试。</p>}
             <b>呼吸节奏</b>

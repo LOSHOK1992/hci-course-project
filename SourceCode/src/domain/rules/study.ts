@@ -98,8 +98,11 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       const start = r.hiddenAt
       // Old pending reminders only prove the page was hidden through the due time.
       const returnedAt = r.returnedAt ?? r.dueAt
-      delete r.returnedAt
-      delete r.hiddenAt
+      // Keep skipped intervals on the old reminder when scheduling the next one.
+      if (c.choice !== 'skip') {
+        delete r.returnedAt
+        delete r.hiddenAt
+      }
       r.handledAt = now
       if (c.choice === 'walked' && start !== undefined) {
         const interval = {

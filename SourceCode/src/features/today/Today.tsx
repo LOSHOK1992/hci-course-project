@@ -2,10 +2,10 @@ import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { ChevronRight, Sprout } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
-import { activePath, dailySummary, studySeconds } from '../../domain/selectors'
+import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
 import { Hero } from './Advice'
-import { Footprints } from './Overview'
+import { Footprints, UnverifiedBreaks } from './Overview'
 import { ConfirmButton, labels } from '../../ui/common'
 import { CampusHeader } from '../../ui/Campus'
 import campus from '../../ui/Campus.module.css'
@@ -41,6 +41,9 @@ function StudySummary() {
         {study.title} · 净学习 {timerText(studySeconds(state, study, study.endedAt))} · 已确认间歇{' '}
         {breaks.length} 次
       </p>
+      <UnverifiedBreaks
+        intervals={unverifiedReturns(state).filter((r) => r.studyId === study.id)}
+      />
       {study.note && <p>离开前的进度 · {study.note}</p>}
       <FatigueHistory studyId={study.id} />
     </section>

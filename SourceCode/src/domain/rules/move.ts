@@ -2,10 +2,27 @@ import { saveFatigue } from './fatigue'
 import { startOfWeek, goalsAt, dayMs } from '../selectors/progress'
 import type { MoveCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
-import { currentStudy, currentActivity, mergeWalk, walkIssue } from '../selectors'
+import { currentStudy, currentActivity, durationInfo, mergeWalk, walkIssue } from '../selectors'
 import { closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 import { clearSwitch, todayRule } from './today'
+
+function openStudyBreak(s: Snapshot, studyId: string, start: number, stamp: Stamp) {
+  const open = s.breaks.find((b) => b.id === s.runtime.openBreakId)
+  if (open) return open
+  const interval = {
+    ...meta(stamp, 'b'),
+    studyId,
+    mode: 'pause' as const,
+    windowStart: start,
+    windowEnd: null,
+    confirmedAt: null,
+    deductSec: null,
+  }
+  s.breaks.unshift(interval)
+  s.runtime.openBreakId = interval.id
+  return interval
+}
 
 export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   const { now } = stamp
@@ -42,6 +59,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       row.startedAt = from
       row.endedAt = to
       row.actualSec = (to - from) / 1000
+      row.durationCorrected = true
       row.corrected = true
       touch(row, now)
       return
@@ -63,6 +81,68 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     })
     return
   }
+  if (c.type === 'confirmBreathing') {
+    if (active || !study || s.runtime.suspendedStudyId !== c.studyId || study.id !== c.studyId)
+      return
+    const start = c.spans[0]?.start
+    const end = c.spans.at(-1)?.end
+    const pausedAt = study.runningSpans.at(-1)?.end
+    if (
+      start === undefined ||
+      end === undefined ||
+      pausedAt == null ||
+      start < pausedAt ||
+      end > now
+    )
+      return
+    // Only full cycles count. Exclude previews, interrupted cycles and time awaiting confirmation.
+    const seconds = elapsed(c.spans, now)
+    const cycleMs = (seconds * 1000) / 5
+    if (
+      ![5000, 7000, 9000].includes(cycleMs) ||
+      c.spans.some(
+        (span, i) =>
+          !Number.isSafeInteger(span.start) ||
+          !Number.isSafeInteger(span.end) ||
+          span.start < (c.spans[i - 1]?.end ?? pausedAt) ||
+          span.end <= span.start ||
+          (span.end - span.start) % cycleMs !== 0,
+      )
+    )
+      return
+    if (
+      s.activities.some(
+        (a) => a.startedAt !== null && a.endedAt !== null && a.startedAt < end && start < a.endedAt,
+      )
+    )
+      return
+    const b = openStudyBreak(s, study.id, start, stamp)
+    b.confirmedAt ??= now
+    const a = meta(stamp, 'a')
+    s.activities.unshift({
+      ...a,
+      kind: 'breathing',
+      place: c.place,
+      breakId: b.id,
+      status: 'confirmed',
+      startedAt: start,
+      endedAt: end,
+      runningSpans: c.spans.map((span) => ({ ...span })),
+      plannedSec: seconds,
+      actualSec: seconds,
+      count: null,
+      source: 'timer',
+      corrected: false,
+    })
+    clearSwitch(s, c.place, now)
+    if (c.before)
+      todayRule(
+        s,
+        { type: 'checkIn', activityId: a.id, phase: 'before', answer: c.before },
+        { ...stamp, now: start },
+      )
+    return
+  }
   if (c.type === 'startActivity') {
     if (active) return
     if (
@@ -74,19 +154,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     )
       return
     if (s.runtime.activeRef?.kind === 'study' && study) pause(s, study, now)
-    if (study && !s.runtime.openBreakId) {
-      const b = meta(stamp, 'b')
-      s.breaks.unshift({
-        ...b,
-        studyId: study.id,
-        mode: 'pause',
-        windowStart: now,
-        windowEnd: null,
-        confirmedAt: null,
-        deductSec: null,
-      })
-      s.runtime.openBreakId = b.id
-    }
+    if (study) openStudyBreak(s, study.id, now, stamp)
     const a = meta(stamp, 'a')
     s.activities.unshift({
       ...a,
@@ -126,7 +194,12 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       b.deductSec = c.seconds
       touch(b, now)
     }
-    if (c.count !== undefined) row.count = c.count
+    if (c.count !== undefined && c.count !== row.count) {
+      if (row.count !== null) row.countCorrected = true
+      row.countSource ??= row.source === 'pose' ? 'pose' : 'manual'
+      row.count = c.count
+    }
+    row.durationCorrected = row.actualSec !== c.seconds || durationInfo(row).changed
     if (c.name !== undefined) row.name = c.name.trim().slice(0, 60) || undefined
     row.actualSec = c.seconds
     row.corrected = true
@@ -197,6 +270,9 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       active.actualSec = c.seconds
       active.count = c.count
       active.source = c.source
+      active.countSource =
+        c.count === null ? undefined : (c.countSource ?? (c.source === 'pose' ? 'pose' : 'manual'))
+      active.durationCorrected = c.corrected
       active.corrected = c.corrected
       clearSwitch(s, active.place, now)
       if (b) {

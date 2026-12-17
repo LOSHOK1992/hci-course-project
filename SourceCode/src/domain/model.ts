@@ -45,7 +45,7 @@ const activity = entity.extend({
   deadline: instant.optional(),
   chime: z.boolean().optional(),
   place: z.enum(places).optional(),
-  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap']),
+  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap', 'breathing']),
   breakId: id.optional(),
   status: z.enum(['active', 'paused', 'confirmed']),
   startedAt: instant.nullable(),
@@ -55,6 +55,9 @@ const activity = entity.extend({
   actualSec: seconds.nullable(),
   count: seconds.nullable(),
   source: z.enum(['manual', 'timer', 'pose']),
+  countSource: z.enum(['manual', 'pose']).optional(),
+  durationCorrected: z.boolean().optional(),
+  countCorrected: z.boolean().optional(),
   corrected: z.boolean(),
 })
 const windDown = entity.extend({
@@ -142,6 +145,7 @@ export type StudySession = z.infer<typeof study>
 export type Reminder = z.infer<typeof reminder>
 export type StudyBreak = z.infer<typeof interval>
 export type Activity = z.infer<typeof activity>
+export type TimedKind = Exclude<Activity['kind'], 'breathing'>
 export type SleepRecord = z.infer<typeof sleep>
 export type WindDown = z.infer<typeof windDown>
 export type CheckIn = z.infer<typeof checkIn>
