@@ -95,6 +95,7 @@ export function dailySummary(s: Snapshot, now: number) {
       unverified.length > 0 ||
       s.studies.some((v) => v.endedAt !== null && dayKey(v.endedAt) === day),
     sleep,
+    morning: s.mornings.find((m) => m.date === day),
     sleepSec: sleep.reduce((n, v) => n + (v.awakeAt - v.asleepAt) / 1000, 0),
     feedback,
   }

@@ -22,6 +22,7 @@ import { RestSound } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling } from '../../ui/Feedback'
 import { DeleteRecord, useRecordReturn } from '../../ui/RecordActions'
+import { MorningCard } from '../../ui/Morning'
 import { RestScene } from '../../ui/RestScene'
 import styles from '../../ui/RestScene.module.css'
 import lamp from './lamp.svg'
@@ -159,6 +160,9 @@ function SleepWeek({ now }: { now: number }) {
     <section className={styles.card} aria-label="睡眠周视图">
       <div className={styles.line}>
         <h2>睡眠周视图</h2>
+        <Link className={styles.back} to={'/rest/rhythm?end=' + dayKey(end)}>
+          作息规律 <ChevronRight size={17} />
+        </Link>
         <small>
           {dates[0]} 至 {dates[6]}
         </small>
@@ -266,6 +270,7 @@ export function Rest() {
         </Link>
       )}
       <CloseSchedule />
+      <MorningCard date={dayKey(now)} />
       <SleepWeek now={now} />
       {(naps.length > 0 || state.sleep.length > 0) && (
         <section className={styles.card}>
@@ -309,6 +314,7 @@ function nextTime(now: number, time: string) {
 }
 
 export function WindDown() {
+  const origin = useLocation().state
   const { state, send, services } = useApp()
   const now = useNow()
   const navigate = useNavigate()
@@ -341,6 +347,7 @@ export function WindDown() {
             const data = new FormData(e.currentTarget)
             send({
               type: 'closeDay',
+              suggestionId: origin?.suggestionId,
               note: String(data.get('note')),
               quietUntil: nextTime(services.clock.now(), time),
             })
@@ -414,7 +421,8 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const navigate = useNavigate()
   const origin = useLocation().state
   const requested = campusTime(origin?.date + 'T07:00')
-  const dated = origin?.panel === 'trends' && Number.isFinite(requested)
+  const dated =
+    (origin?.panel === 'trends' || origin?.panel === 'rhythm') && Number.isFinite(requested)
   const initialDay = dated ? requested : now
   const draft = !record && !dated ? state.sleepDraft : undefined
   const [from, setFrom] = useState(() =>
@@ -603,7 +611,9 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         </div>
       </form>
       {record && <DeleteRecord record={record} />}
-      {origin?.panel === 'trends' ? (
+      {origin?.panel === 'rhythm' ? (
+        <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
+      ) : origin?.panel === 'trends' ? (
         <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
       ) : (
         <Back />

@@ -12,7 +12,7 @@ export function useLaunch() {
     kind: TimedKind,
     minutes: number,
     before?: string,
-    options?: { name?: string; deadline?: number; fatigue?: FatigueLabel[] },
+    options?: { suggestionId?: string; name?: string; deadline?: number; fatigue?: FatigueLabel[] },
   ) => {
     if (currentActivity(state)) return
     const now = services.clock.now()

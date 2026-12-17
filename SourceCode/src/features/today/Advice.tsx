@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, Sun, Moon, Clock3, RefreshCw, Timer, X } from 'lucide-react'
 import { useApp } from '../../app/state'
 import {
@@ -12,7 +12,7 @@ import {
   selectAvatarView,
   studySeconds,
 } from '../../domain/selectors'
-import type { Snapshot, Place } from '../../domain/model'
+import type { Snapshot, Place, Suggestion } from '../../domain/model'
 import { places } from '../../domain/model'
 import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels, placeNames } from '../../ui/common'
@@ -82,7 +82,7 @@ function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
     }
 }
 
-type Kind = 'break' | 'walk' | 'other' | 'night'
+type Kind = Suggestion['kind']
 function recommendation(
   state: Snapshot,
   now: number,
@@ -129,6 +129,7 @@ function recommendation(
 export function Hero({ now, answer }: { now: number; answer?: string | null }) {
   const { state, place, choosePlace, send, minutes, chooseMinutes, choice, setChoice } = useApp()
   const launch = useLaunch()
+  const navigate = useNavigate()
   const [shown, setShown] = useState(false)
   const basis = useRef<HTMLDivElement>(null)
   const [timeError, setTimeError] = useState(false)
@@ -187,9 +188,22 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
   const hidden = idle && postponed
   const view = selectAvatarView(state, now)
   const night = view.muted || view.activity === 'nap' || hour >= 20 || hour < 6
-  const replace = (inconvenient = false) =>
+  const record = (choice: Suggestion['choice']) => send({ type: 'suggestion', kind, place, choice })
+  function accept() {
+    const suggestionId = record('accept')
+    if (kind === 'break') {
+      launch('break', duration, carry === answer ? carry : undefined, { suggestionId })
+    } else
+      navigate(prompt.to, {
+        state: { suggestionId, suggestedKind: kind, minutes: duration, place, override },
+      })
+  }
+  const replace = (inconvenient = false) => {
+    record(inconvenient ? 'inconvenient' : 'replace')
     setChoice({ key, offset: (offset + 1) % options.length, inconvenient })
+  }
   const wait = (until: number) => {
+    record(until === Infinity ? 'dismiss' : 'later')
     setChoice({ key, offset, until })
     setShown(false)
   }
@@ -222,24 +236,13 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
               <h2>{idle && next && !override ? '这次，换个方式吧' : prompt.title}</h2>
               <p>{prompt.message}</p>
               <div className={styles.actions}>
-                {prompt.to === '/break' ? (
-                  <button
-                    className={styles.cta}
-                    onClick={() => launch('break', duration, carry === answer ? carry : undefined)}
-                  >
+                {idle ? (
+                  <button className={styles.cta} onClick={accept}>
                     {prompt.cta}
                     <ArrowRight size={17} />
                   </button>
                 ) : (
-                  <Link
-                    className={styles.cta}
-                    to={prompt.to}
-                    state={
-                      idle && prompt.to === '/move'
-                        ? { suggestedKind: kind, minutes: duration, place, override }
-                        : undefined
-                    }
-                  >
+                  <Link className={styles.cta} to={prompt.to}>
                     {prompt.cta}
                     <ArrowRight size={17} />
                   </Link>

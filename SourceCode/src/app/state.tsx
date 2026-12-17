@@ -12,6 +12,7 @@ import { initialState, type Snapshot, type Place } from '../domain/model'
 import { reducer } from '../domain/reducer'
 import type { Action, Command } from '../domain/commands'
 import type { Services, ContextHint } from '../ports'
+import { closeSpan } from '../domain/time'
 import { resolveHint } from '../domain/selectors'
 
 type AdviceChoice = { key: string; offset: number; until?: number; inconvenient?: boolean }
@@ -23,7 +24,7 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   if ('schemaVersion' in action) return { current: action }
   const { command } = action
   const current = reducer(history.current, action)
-  if (command.type === 'visibility')
+  if (command.type === 'visibility' || command.type === 'studyView')
     return { current, undo: history.undo && reducer(history.undo, action) }
   if (command.type === 'deleteRecord' || (command.type === 'checkIn' && command.answer === null))
     return { current, undo: history.current }
@@ -70,7 +71,10 @@ export function useNow() {
 
 function load(services: Services) {
   try {
-    return { snapshot: services.store.load() ?? initialState(), blocked: false }
+    const snapshot = services.store.load() ?? initialState()
+    // A crashed tab gives no evidence of visibility after the last saved event.
+    closeSpan(snapshot.studyViews, snapshot.savedAt)
+    return { snapshot, blocked: false }
   } catch {
     return { snapshot: initialState(), blocked: true }
   }

@@ -90,6 +90,24 @@ const checkIn = entity.extend({
   recordedAt: instant,
   tryAnother: z.boolean().optional(),
 })
+const score = z.number().int().min(1).max(5)
+const morning = z.object({
+  date: z.iso.date(),
+  quality: score.optional(),
+  energy: score.optional(),
+})
+export type Morning = z.infer<typeof morning>
+const suggestion = z.object({
+  id,
+  at: instant,
+  place: z.enum(places).optional(),
+  kind: z.enum(['break', 'walk', 'other', 'night']),
+  choice: z.enum(['accept', 'replace', 'later', 'dismiss', 'inconvenient']),
+  activityId: id.optional(),
+  windDownId: id.optional(),
+})
+export type Suggestion = z.infer<typeof suggestion>
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const snapshotSchema = z
   .object({
     schemaVersion: z.literal(1),
@@ -100,6 +118,10 @@ export const snapshotSchema = z
     activities: z.array(activity),
     windDowns: z.array(windDown),
     sleep: z.array(sleep),
+    mornings: z.array(morning).default([]),
+    studyViews: z.array(span).default([]),
+    viewTrackingSince: instant.optional(),
+    suggestions: z.array(suggestion).default([]),
     sleepDraft: z.object({ asleepAt: instant.optional(), awakeAt: instant.optional() }).optional(),
     checkIns: z.array(checkIn),
     movementGoal: z
@@ -111,6 +133,7 @@ export const snapshotSchema = z
       quietConfigured: z.boolean().optional(),
       restSound: z.boolean().optional(),
       closeTime: z.string().optional(),
+      sleepTarget: z.object({ bed: clockTime, wake: clockTime }).optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
     }),
@@ -163,6 +186,9 @@ export function initialState(): Snapshot {
     activities: [],
     windDowns: [],
     sleep: [],
+    mornings: [],
+    studyViews: [],
+    suggestions: [],
     checkIns: [],
     runtime: {},
     preferences: {

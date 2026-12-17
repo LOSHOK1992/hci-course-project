@@ -1,6 +1,7 @@
 import type { RestCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
 import { currentActivity, currentStudy } from '../selectors'
+import { campusTime, dayKey } from '../time'
 import { finish, meta, touch } from './shared'
 
 export function overlappingSleep(s: Snapshot, start: number, end: number, exclude?: string) {
@@ -11,6 +12,20 @@ export function validSleepPoint(at: number, now: number) {
 }
 
 export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
+  if (c.type === 'morning') {
+    const at = campusTime(c.date + 'T00:00')
+    if (!Number.isFinite(at) || at < 0 || at > stamp.now || dayKey(at) !== c.date) return
+    const row = s.mornings.find((r) => r.date === c.date)
+    if (c.score === null) {
+      if (!row) return
+      delete row[c.field]
+      if (!row.quality && !row.energy) s.mornings = s.mornings.filter((r) => r !== row)
+    } else if (Number.isInteger(c.score) && c.score >= 1 && c.score <= 5) {
+      if (row) row[c.field] = c.score
+      else s.mornings.push({ date: c.date, [c.field]: c.score })
+    }
+    return
+  }
   if (c.type === 'saveDraft') {
     if (c.asleepAt !== undefined && c.awakeAt !== undefined) return
     const at = c.asleepAt ?? c.awakeAt
@@ -63,8 +78,14 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
       study.note = c.note
       finish(s, study, stamp.now)
     }
+    const wind = meta(stamp, 'w')
+    if (c.suggestionId) {
+      const event = s.suggestions.find((r) => r.id === c.suggestionId)
+      if (event?.kind === 'night' && event.choice === 'accept' && !event.windDownId)
+        event.windDownId = wind.id
+    }
     s.windDowns.unshift({
-      ...meta(stamp, 'w'),
+      ...wind,
       studyId: study?.id,
       note: c.note,
       priorNote,

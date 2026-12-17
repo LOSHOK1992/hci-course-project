@@ -85,7 +85,9 @@ export function Records() {
         <button>保存更正</button>
       </form>
       <DeleteRecord record={a} />
-      {origin?.panel === 'trends' ? (
+      {origin?.panel === 'rhythm' ? (
+        <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
+      ) : origin?.panel === 'trends' ? (
         <Link to={'/today/trends' + origin.search}>返回健康趋势</Link>
       ) : origin?.panel === 'goal' ? (
         <Link to="/move" state={{ panel: 'goal' }}>

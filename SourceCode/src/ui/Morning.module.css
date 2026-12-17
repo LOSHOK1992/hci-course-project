@@ -1,0 +1,123 @@
+.card,
+.fold {
+  container-type: inline-size;
+  min-width: 0;
+}
+.card {
+  background: linear-gradient(114deg, #fff9ee, #fff 54%, #f6f4ff);
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  padding: clamp(14px, 3vw, 24px);
+}
+.card h2 {
+  flex-wrap: wrap;
+}
+.card h2 svg,
+.fold summary svg:first-child {
+  color: #bc6b25;
+}
+.card small {
+  margin-left: auto;
+  font-weight: 500;
+  font-size: 13px;
+}
+.body {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.body p {
+  font-size: 13px;
+}
+.groups {
+  display: grid;
+  gap: 16px;
+}
+@container (min-width: 620px) {
+  .groups {
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+  }
+}
+.group {
+  --fill: #5d5797;
+  --tint: #efedfd;
+  --ink2: #49427e;
+}
+.group[data-field='energy'] {
+  --fill: #a35219;
+  --tint: #fff0d9;
+  --ink2: #804015;
+}
+.heading,
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.heading svg {
+  color: var(--fill);
+}
+.clear,
+.clear:hover {
+  padding: 0 6px;
+  min-height: 36px;
+  background: transparent;
+  color: var(--ink2);
+  margin-left: auto;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(3px, 1cqw, 7px);
+  margin-top: 4px;
+}
+.options button {
+  padding: 7px 0;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 13px;
+  color: var(--ink2);
+  background: var(--tint);
+  border-radius: 13px;
+}
+.options button:hover {
+  box-shadow: inset 0 0 0 1px var(--fill);
+}
+.options button[aria-pressed='true'] {
+  background: var(--fill);
+  color: white;
+}
+.options span {
+  display: grid;
+  place-items: center;
+  height: 17px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.fold {
+  border-top: 1px solid var(--edge);
+  padding-top: 5px;
+}
+.fold summary {
+  cursor: pointer;
+  color: var(--primary);
+  min-height: 42px;
+}
+.fold summary svg:last-child {
+  margin-left: auto;
+}
+.fold[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.fold small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+}

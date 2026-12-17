@@ -1,13 +1,15 @@
+import { useEffect } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
 import { SessionNotice } from '../ui/Session'
-import { AppProvider } from './state'
+import { AppProvider, useApp } from './state'
 import { createServices } from './services'
 import { Today, Records, SettingsPage } from '../features/today'
 import { UndoNotice } from '../features/today/Overview'
 import { Study, StudySession } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Breathing } from '../features/rest/Breathing'
+import { Rhythm } from '../features/rest/Rhythm'
 import { Trends } from '../features/today/Trends'
 import { Rest, WindDown, Sleep } from '../features/rest'
 import logo from '../ui/mark.svg'
@@ -22,6 +24,27 @@ const entries = [
   ['/rest', '休息', Moon],
   ['/settings', '设置', Settings],
 ] as const
+function StudyVisibility() {
+  const { send } = useApp()
+  const { pathname } = useLocation()
+  const studyPage = pathname === '/study' || /^\/study\/[^/]+$/.test(pathname)
+  useEffect(() => {
+    if (!studyPage) return
+    const update = () => send({ type: 'studyView', visible: !document.hidden })
+    const leave = () => send({ type: 'studyView', visible: false })
+    update()
+    document.addEventListener('visibilitychange', update)
+    window.addEventListener('pagehide', leave)
+    window.addEventListener('pageshow', update)
+    return () => {
+      document.removeEventListener('visibilitychange', update)
+      window.removeEventListener('pagehide', leave)
+      window.removeEventListener('pageshow', update)
+      leave()
+    }
+  }, [studyPage, send])
+  return null
+}
 function Navigation() {
   const { pathname } = useLocation()
   const section = pathname.split('/')[1]
@@ -42,6 +65,7 @@ export default function App({ services = defaults }) {
   return (
     <AppProvider services={services}>
       <HashRouter>
+        <StudyVisibility />
         <div className={styles.shell}>
           <aside className={styles.sidebar}>
             <Link className={styles.logo} to="/today">
@@ -61,6 +85,7 @@ export default function App({ services = defaults }) {
             <Routes>
               <Route path="/today" element={<Today />} />
               <Route path="/today/trends" element={<Trends />} />
+              <Route path="/rest/rhythm" element={<Rhythm />} />
               <Route path="/rest/breathe" element={<Breathing />} />
               <Route path="/records/:id" element={<Records />} />
               <Route path="/move/records/:id" element={<Records />} />

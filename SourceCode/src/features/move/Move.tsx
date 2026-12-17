@@ -86,6 +86,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
         e.preventDefault()
         if (choice)
           launch(kind, Number(minutes), before, {
+            suggestionId: suggested?.suggestionId,
             name: kind === 'other' && customName.trim() ? customName.trim() : choice.name,
           })
       }}
@@ -254,7 +255,10 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
           className={styles.link}
           onClick={(e) => {
             if (e.currentTarget.form?.reportValidity())
-              launch('walk', Number(minutes), before, { name: '顺路走走' })
+              launch('walk', Number(minutes), before, {
+                name: '顺路走走',
+                suggestionId: suggested?.suggestionId,
+              })
           }}
         >
           顺路走走 · {minutes || '待选'} 分钟

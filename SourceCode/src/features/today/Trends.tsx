@@ -8,6 +8,7 @@ import { dayKey, campusTime, timeOf, timerText } from '../../domain/time'
 import { CampusHeader } from '../../ui/Campus'
 import { labels } from '../../ui/common'
 import { FeedbackPrompt } from '../../ui/Feedback'
+import { morningText } from '../../ui/Morning'
 import { UnverifiedBreaks } from './Overview'
 import { activitySource } from '../../ui/RecordActions'
 import campus from '../../ui/Campus.module.css'
@@ -87,6 +88,8 @@ function Sources({ day, visible, search }: { day: Day; visible: Metric[]; search
       {hasSleep && (
         <div>
           <b>睡眠 · {values.sleep === null ? '未记录' : timerText(values.sleep)}</b>
+          {summary.morning && <p>{morningText(summary.morning)}</p>}
+          <Link to={'/rest/rhythm?end=' + date}>查看作息规律</Link>{' '}
           <Link to="/sleep" state={origin}>
             补记睡眠
           </Link>

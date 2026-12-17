@@ -4,6 +4,7 @@ import { ChevronRight, Sprout } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
+import { MorningCard } from '../../ui/Morning'
 import { Hero } from './Advice'
 import { Footprints, UnverifiedBreaks } from './Overview'
 import { ConfirmButton, labels } from '../../ui/common'
@@ -156,7 +157,7 @@ function ProgressNote({ now }: { now: number }) {
   )
 }
 
-function Feelings({ summary }: { summary: Summary }) {
+function Feelings({ summary, date }: { summary: Summary; date: string }) {
   const { send } = useApp()
   const current = summary.feedback
   const [info, setInfo] = useState(false)
@@ -208,6 +209,7 @@ function Feelings({ summary }: { summary: Summary }) {
           </button>
         )}
       </div>
+      <MorningCard date={date} compact />
     </section>
   )
 }
@@ -324,7 +326,7 @@ export function Today() {
               </Link>
             ))}
           </div>
-          <Feelings summary={summary} />
+          <Feelings summary={summary} date={dayKey(now)} />
         </div>
         <div className={styles.stack}>
           <Footprints summary={summary} now={now} />

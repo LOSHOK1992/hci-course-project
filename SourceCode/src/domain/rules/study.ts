@@ -8,6 +8,13 @@ import { meta, pause, finish, schedule, touch } from './shared'
 // Mutations are confined to the reducer's private draft.
 export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   const { now } = stamp
+  if (c.type === 'studyView') {
+    s.viewTrackingSince ??= now
+    if (c.visible) {
+      if (s.studyViews.at(-1)?.end !== null) s.studyViews.push({ start: now, end: null })
+    } else closeSpan(s.studyViews, now)
+    return
+  }
   const study = currentStudy(s)
   const r = currentReminder(s)
   if (c.type === 'startStudy') {

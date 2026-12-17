@@ -175,6 +175,17 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       corrected: false,
     })
     s.runtime.activeRef = { kind: 'activity', id: a.id }
+    if (c.suggestionId) {
+      const event = s.suggestions.find((r) => r.id === c.suggestionId)
+      if (
+        event &&
+        event.choice === 'accept' &&
+        event.kind === c.kind &&
+        event.place === c.place &&
+        !event.activityId
+      )
+        event.activityId = a.id
+    }
     if (study && c.fatigue) saveFatigue(s, study.id, c.fatigue, stamp, a.id)
     else if (c.before)
       todayRule(s, { type: 'checkIn', activityId: a.id, phase: 'before', answer: c.before }, stamp)

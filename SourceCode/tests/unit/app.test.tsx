@@ -11,13 +11,25 @@ afterEach(() => {
   localStorage.clear()
   window.location.hash = ''
 })
-it('T08 写入失败保留页面并允许重试', () => {
+it('L05 首次保存可见区间失败时可以重试', () => {
   const services = createServices()
-  const save = vi.spyOn(services.store, 'save').mockImplementationOnce(() => {
+  vi.spyOn(services.store, 'save').mockImplementationOnce(() => {
     throw Error('Storage unavailable')
   })
   window.location.hash = '#/study'
   render(<App services={services} />)
+  expect(screen.getByRole('alert').textContent).toContain('仅本次有效')
+  fireEvent.click(screen.getByText('重试保存'))
+  expect(services.store.load()?.studyViews).toHaveLength(1)
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+it('T08 写入失败保留页面并允许重试', () => {
+  const services = createServices()
+  window.location.hash = '#/study'
+  render(<App services={services} />)
+  const save = vi.spyOn(services.store, 'save').mockImplementationOnce(() => {
+    throw Error('Storage unavailable')
+  })
   fireEvent.click(screen.getByRole('button', { name: '开始学习' }))
   expect(screen.getByRole('alert').textContent).toContain('仅本次有效')
   fireEvent.click(screen.getByText('重试保存'))

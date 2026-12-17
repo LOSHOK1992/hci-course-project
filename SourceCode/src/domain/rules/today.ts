@@ -44,6 +44,16 @@ function removeRecord(
 }
 
 export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
+  if (c.type === 'suggestion') {
+    s.suggestions.unshift({
+      id: stamp.id,
+      at: stamp.now,
+      choice: c.choice,
+      kind: c.kind,
+      place: c.place,
+    })
+    return
+  }
   if (c.type === 'deleteRecord') return removeRecord(s, c, stamp.now)
   if (c.type === 'preferences') {
     Object.assign(s.preferences, c.patch)

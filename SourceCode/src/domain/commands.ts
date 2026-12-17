@@ -1,6 +1,15 @@
-import type { FatigueLabel, Goal, Activity, TimedKind, Place, Preferences } from './model'
+import type {
+  Suggestion,
+  FatigueLabel,
+  Goal,
+  Activity,
+  TimedKind,
+  Place,
+  Preferences,
+} from './model'
 
 export type StudyCommand =
+  | { type: 'studyView'; visible: boolean }
   | { type: 'recordFatigue'; studyId: string; tags: FatigueLabel[] }
   | { type: 'startStudy'; title: string; seated: boolean; previousId?: string; intervalSec: number }
   | {
@@ -32,6 +41,7 @@ export type MoveCommand =
   | {
       type: 'startActivity'
       kind: TimedKind
+      suggestionId?: string
       plannedSec: number | null
       place?: Place
       before?: string
@@ -60,14 +70,16 @@ export type MoveCommand =
     }
 
 export type RestCommand =
+  | { type: 'morning'; date: string; field: 'quality' | 'energy'; score: number | null }
   | { type: 'undoClose'; windDownId: string }
   | { type: 'editWindNote'; windDownId: string; note: string; archived: boolean }
   | { type: 'saveDraft'; asleepAt?: number; awakeAt?: number }
   | { type: 'endQuiet'; windDownId: string }
-  | { type: 'closeDay'; note: string; quietUntil: number }
+  | { type: 'closeDay'; suggestionId?: string; note: string; quietUntil: number }
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
 
 export type TodayCommand =
+  | ({ type: 'suggestion' } & Pick<Suggestion, 'kind' | 'place' | 'choice'>)
   | { type: 'deleteRecord'; kind: 'activity' | 'sleep'; id: string }
   | { type: 'preferences'; patch: Partial<Preferences> }
   | { type: 'checkIn'; answer: string | null; phase: 'daily' }
