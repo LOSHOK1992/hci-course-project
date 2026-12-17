@@ -4,6 +4,8 @@ test.beforeEach(async ({ page }) => {
   await page.clock.install({ time: new Date('2026-12-17T14:00:00+08:00') })
   await page.goto('/#/today')
   await page.getByLabel('选择场景').selectOption('library')
+  await page.getByText('为什么推荐').click()
+  await page.getByLabel('图书馆优先安静活动').check()
   await page.getByText('专注学习').click()
   await expect(page.getByText('南理工 · 图书馆 · 安静')).toBeVisible()
   await expect(page.locator('svg[data-pose="reading"]')).toBeVisible()

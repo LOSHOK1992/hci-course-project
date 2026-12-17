@@ -36,9 +36,13 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const [before, setBefore] = useState<string | undefined>(location.state?.before)
   const next = pendingSwitch(state, place)
   const [index, setIndex] = useState(0)
-  const [minutes, setMinutes] = useState('5')
-  const [custom, setCustom] = useState(false)
-  const kind = picked ?? (next && next.kind !== 'break' ? next.kind : quiet ? 'other' : 'walk')
+  const suggested = location.state?.place === place ? location.state : undefined
+  const [minutes, setMinutes] = useState(String(suggested?.minutes ?? 5))
+  const [custom, setCustom] = useState(![3, 5, 10].includes(Number(minutes)))
+  const kind: Sport =
+    picked ??
+    suggested?.suggestedKind ??
+    (next && next.kind !== 'break' ? next.kind : quiet ? 'other' : 'walk')
   const indoor = place && place !== 'outdoor'
   const tip =
     kind === 'other'
@@ -64,7 +68,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
         launch(kind, Number(minutes), before)
       }}
     >
-      {next && <SwitchNote place={place} />}
+      {next && !suggested?.override && <SwitchNote place={place} />}
       <div className={styles.fields}>
         <div className={styles.field} role="group" aria-label="运动类型">
           <b>运动类型</b>

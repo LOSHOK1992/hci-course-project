@@ -3,6 +3,7 @@ import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'l
 import { AppProvider } from './state'
 import { createServices } from './services'
 import { Today, Records, SettingsPage } from '../features/today'
+import { UndoNotice } from '../features/today/Overview'
 import { Study, StudySession } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Rest, WindDown, Sleep } from '../features/rest'
@@ -56,6 +57,9 @@ export default function App({ services = defaults }) {
             <Routes>
               <Route path="/today" element={<Today />} />
               <Route path="/records/:id" element={<Records />} />
+              <Route path="/move/records/:id" element={<Records />} />
+              <Route path="/rest/records/:id" element={<Records />} />
+              <Route path="/study/records/:id" element={<Records />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="/study" element={<Study />} />
               <Route path="/study/:id" element={<StudySession />} />
@@ -68,6 +72,7 @@ export default function App({ services = defaults }) {
               <Route path="/sleep" element={<Sleep />} />
               <Route path="*" element={<Navigate to="/today" replace />} />
             </Routes>
+            <UndoNotice />
           </main>
         </div>
       </HashRouter>

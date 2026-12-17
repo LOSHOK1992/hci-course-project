@@ -64,6 +64,8 @@ export function dailySummary(s: Snapshot, now: number) {
     moveSec: movement.reduce((n, a) => n + (a.actualSec ?? 0), 0),
     breaks,
     breakCount: breaks.length,
+    breakKnown:
+      breaks.length > 0 || s.studies.some((v) => v.endedAt !== null && dayKey(v.endedAt) === day),
     sleep,
     sleepSec: sleep.reduce((n, v) => n + (v.awakeAt - v.asleepAt) / 1000, 0),
     feedback,

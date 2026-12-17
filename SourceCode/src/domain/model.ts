@@ -86,6 +86,7 @@ export const snapshotSchema = z
     preferences: z.object({
       intervalSec: seconds.min(60),
       quietPlaces: z.array(z.enum(places)),
+      quietConfigured: z.boolean().optional(),
       closeTime: z.string().optional(),
       reducedMotion: z.boolean(),
       showAvatar: z.boolean(),
@@ -142,7 +143,8 @@ export function initialState(): Snapshot {
     runtime: {},
     preferences: {
       intervalSec: 3000,
-      quietPlaces: ['library'],
+      quietPlaces: [],
+      quietConfigured: true,
       reducedMotion: false,
       showAvatar: true,
     },

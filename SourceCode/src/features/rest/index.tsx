@@ -20,6 +20,7 @@ import type { SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling } from '../../ui/Feedback'
+import { DeleteRecord, useRecordReturn } from '../../ui/RecordActions'
 import { RestScene } from '../../ui/RestScene'
 import styles from '../../ui/RestScene.module.css'
 import lamp from './lamp.svg'
@@ -282,7 +283,7 @@ export function Sleep() {
 function SleepForm({ record }: { record?: SleepRecord }) {
   const { state, send } = useApp()
   const now = useNow()
-  const navigate = useNavigate()
+  const back = useRecordReturn()
   const [from, setFrom] = useState(() =>
     record ? localInput(record.asleepAt) : dayKey(now - day) + 'T23:00',
   )
@@ -308,8 +309,13 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         onSubmit={(e) => {
           e.preventDefault()
           if (error) return
-          send({ type: 'saveSleep', asleepAt: start, awakeAt: end, recordId: record?.id })
-          navigate('/today')
+          const id = send({
+            type: 'saveSleep',
+            asleepAt: start,
+            awakeAt: end,
+            recordId: record?.id,
+          })
+          back(record?.id ?? 'sleep-' + id, 'updated')
         }}
       >
         <div className={styles.fields}>
@@ -366,6 +372,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
           </button>
         </div>
       </form>
+      {record && <DeleteRecord record={record} />}
       <Back />
     </RestScene>
   )

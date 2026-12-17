@@ -43,6 +43,7 @@ export type RestCommand =
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
 
 export type TodayCommand =
+  | { type: 'deleteRecord'; kind: 'activity' | 'sleep'; id: string }
   | { type: 'preferences'; patch: Partial<Preferences> }
   | { type: 'checkIn'; answer: string | null; phase: 'daily' }
   | { type: 'checkIn'; answer: string | null; phase: 'before' | 'after'; activityId: string }

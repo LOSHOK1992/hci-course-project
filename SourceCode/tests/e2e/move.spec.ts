@@ -7,6 +7,9 @@ test.beforeEach(async ({ page }) => {
 test('运动按场景推荐、保留时长，刷新后暂停、继续和保存', async ({ page }) => {
   await expect(page.locator('svg[data-pose=moving]')).toBeVisible()
   await page.getByLabel('选择场景').selectOption('library')
+  await page.getByRole('link', { name: '设置' }).click()
+  await page.getByLabel('图书馆优先安静活动').check()
+  await page.getByRole('navigation').getByText('运动', { exact: true }).click()
   await expect(page.getByRole('button', { name: '自由活动' })).toHaveAttribute(
     'aria-pressed',
     'true',

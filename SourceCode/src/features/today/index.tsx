@@ -1,18 +1,23 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import styles from './Today.module.css'
 import { useApp } from '../../app/state'
-import { dayKey } from '../../domain/time'
+import { dayKey, timeOf } from '../../domain/time'
+import { DeleteRecord, activitySource, useRecordReturn } from '../../ui/RecordActions'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
 import { ActivityFeedback, SwitchNote } from '../../ui/Feedback'
 import { places } from '../../domain/model'
+import { QuietPreference } from '../../ui/QuietPreference'
 export { Today } from './Today'
 
 export function Records() {
   const { id } = useParams()
   const { state, send } = useApp()
-  const navigate = useNavigate()
+  const back = useRecordReturn()
   const a = state.activities.find((v) => v.id === id)
   if (!a || a.status !== 'confirmed') return <Missing to="/today" />
   const b = state.breaks.find((b) => b.id === a.breakId)
+  const study = state.studies.find((s) => s.id === b?.studyId)
   const max =
     b?.mode === 'backfill'
       ? Math.floor(((b.windowEnd ?? b.windowStart) - b.windowStart) / 1000)
@@ -29,15 +34,17 @@ export function Records() {
             activityId: a.id,
             seconds: Number(new FormData(e.currentTarget).get('seconds')),
           })
-          navigate('/today')
+          back(a.id, 'updated')
         }}
       >
         <h2>{labels[a.kind]}</h2>
         <p>
-          {dayKey(a.endedAt ?? a.createdAt)} ·{' '}
-          {a.source === 'manual' ? '本人填写' : a.source === 'pose' ? '识别后确认' : '应用计时'}
-          {a.corrected ? ' · 本人修正' : ''}
+          {dayKey(a.startedAt ?? b?.windowStart ?? a.createdAt)}{' '}
+          {timeOf(a.startedAt ?? b?.windowStart ?? a.createdAt)} –{' '}
+          {dayKey(a.endedAt ?? a.createdAt)} {timeOf(a.endedAt ?? a.createdAt)} ·{' '}
+          {activitySource(a)}
         </p>
+        {study && <p>关联学习 · {study.title}</p>}
         {a.count !== null && <p>动作次数 {a.count} 次</p>}
         <label>
           实际时长（秒）
@@ -55,8 +62,57 @@ export function Records() {
         )}
         <button>保存更正</button>
       </form>
+      <DeleteRecord record={a} />
       <Link to="/today">返回今天</Link>
     </Page>
+  )
+}
+
+function Archive() {
+  const { state } = useApp()
+  const { state: origin } = useLocation()
+  const returned = origin?.panel === 'archive'
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (returned)
+      (ref.current?.querySelector('[data-updated="true"]') ?? ref.current)?.scrollIntoView?.({
+        block: 'center',
+      })
+  }, [returned])
+  const rows = [
+    ...state.activities
+      .filter((a) => a.status === 'confirmed')
+      .map((a) => ({
+        id: a.id,
+        name: labels[a.kind],
+        at: a.endedAt ?? a.createdAt,
+        to: '/records/' + a.id,
+      })),
+    ...state.sleep.map((s) => ({
+      id: s.id,
+      name: '夜间睡眠',
+      at: s.awakeAt,
+      to: '/sleep?id=' + s.id,
+    })),
+  ].sort((a, b) => b.at - a.at)
+  return (
+    <details ref={ref} className={styles.archive} open={returned}>
+      <summary>管理活动与睡眠记录 · {rows.length} 条</summary>
+      <p>点开记录可核对、修改或删除。</p>
+      {rows.map((row) => (
+        <Link
+          key={row.id}
+          data-updated={returned && row.id === origin.recordId}
+          to={row.to}
+          state={{ panel: 'archive' }}
+        >
+          <span>{row.name}</span>
+          <time>
+            {dayKey(row.at)} {timeOf(row.at)}
+          </time>
+        </Link>
+      ))}
+    </details>
   )
 }
 
@@ -80,25 +136,23 @@ export function SettingsPage() {
             defaultValue={prefs.intervalSec / 60}
             onBlur={(e) => {
               const n = Number(e.target.value)
-              if (Number.isInteger(n) && n >= 1 && n <= 180)
-                send({ type: 'preferences', patch: { intervalSec: n * 60 } })
-              else e.target.value = String(prefs.intervalSec / 60)
+              if (Number.isInteger(n) && n >= 1 && n <= 180) {
+                if (n * 60 !== prefs.intervalSec)
+                  send({ type: 'preferences', patch: { intervalSec: n * 60 } })
+              } else e.target.value = String(prefs.intervalSec / 60)
             }}
           />
         </label>
-        <label className="row">
-          <input
-            type="checkbox"
-            checked={prefs.quietPlaces.includes('library')}
-            onChange={(e) =>
-              send({
-                type: 'preferences',
-                patch: { quietPlaces: e.target.checked ? ['library'] : [] },
-              })
-            }
-          />
-          图书馆优先安静活动
-        </label>
+        <h2>场景偏好</h2>
+        {places.map((place) => (
+          <QuietPreference key={place} place={place} />
+        ))}
+        <button
+          className="secondary"
+          onClick={() => send({ type: 'preferences', patch: { quietPlaces: [] } })}
+        >
+          恢复默认
+        </button>
         <label className="row">
           <input
             type="checkbox"
@@ -121,6 +175,7 @@ export function SettingsPage() {
       <section className="panel">
         <h2>本机数据</h2>
         <p>学习、运动与作息仅保存在当前浏览器。请在同一个标签页中使用。</p>
+        <Archive />
         <ConfirmButton
           label="清空本机记录"
           message="将清空本应用的全部记录和偏好，操作无法撤销。"

@@ -39,6 +39,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'saveSleep':
       restRule(draft, c, stamp)
       break
+    case 'deleteRecord':
     case 'preferences':
     case 'checkIn':
     case 'tryAnother':

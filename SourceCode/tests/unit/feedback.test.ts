@@ -76,6 +76,7 @@ it('换一种由本人选择，只影响同场景的下一次完成，放弃计�
   ctx.send(finish)
   ctx.send(after)
   const next = () => pendingSwitch(ctx.state, 'library')
+  ctx.send({ type: 'preferences', patch: { quietPlaces: ['library'] } })
   expect(next()).toBeUndefined()
   ctx.send(change)
   expect(pendingSwitch(ctx.state, 'dorm')).toBeUndefined()

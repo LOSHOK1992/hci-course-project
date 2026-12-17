@@ -34,7 +34,7 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 
 | 页面与路由 | 业务规则 | 可以接着做的第一件事 |
 | --- | --- | --- |
-| [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | H02 补齐「换一个／稍后」等建议反馈 |
+| [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | 后续根据用户测试调整建议排序和明细展示 |
 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L03 完善短休编辑与恢复提示，复用公共计时卡 |
 | [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M02 增加独立起止时间补记和重叠检测，保留现有手动次数 |
 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01 增加午休延期，R02 增加撤销收尾和提前解除静音 |
@@ -82,6 +82,20 @@ export function Example() {
 4. 跨提醒点的场景无需真实等待 52 分钟。[固定时钟样例](./tests/fixtures/scenario.ts) 中的 `libraryReturn()` 会创建 14:47 离开、14:52 回来的状态。[组件测试](./tests/unit/app.test.tsx) 演示怎样注入并执行补记和撤销。
 
 新增功能至少写一条可复现测试。公共规则参考 [records.test.ts](./tests/unit/records.test.ts)，真实浏览器路径参考 [campus.spec.ts](./tests/e2e/campus.spec.ts)。工程回归测试不能替代课程要求的真实用户评估。
+
+## H01 每日状态总览
+
+- 在「今天 → 今天的足迹」展开学习间歇、运动时长或昨夜睡眠。学习间歇按首次确认日期汇总，运动按结束日期汇总，睡眠按醒来日期汇总。午休单独记录。当天已有结束的学习且未记录间歇时显示 0 次，没有可用数据时显示「待记录」。
+- 在对应明细中点「查看与修改」，核对来源、关联任务和时长。更正后回到原卡片。点首页自评的「已记录」可查看填写日期和来源。
+- 「设置 → 本机数据」可逐条管理历史活动和睡眠。删除时会同时移除关联感受。若同一间歇还有已确认的其他活动，仍保留该次间歇。可撤销最近一次删除，刷新、关闭撤销提示或再次修改数据后失效。清空全部本机数据无法撤销。
+
+## H02 个性化健康建议
+
+- 在首页点「为什么推荐」或「可用时间」，尝试填写「图书馆、3 分钟、眼睛累」。可随时修正地点、可用分钟数与今日感受，短休和推荐运动的计划时长不会超出填写的时间。进行中的任务和夜间静音优先。
+- 「换一个」和「这里不方便」只替换当次内容。「稍后」在页面内暂停建议 10 分钟。「这次不需要」收起当前建议，可手动恢复。这些选择不写入长期偏好。
+- 主动勾选后才会记住某个地点的安静活动偏好。旧版本的图书馆选项默认勾选，无法区分主动选择，升级后需要重新勾选。首页「恢复默认」清除本次时间限制、当前场景偏好和该场景的「下次换一种」。设置页可单独调整各地点或重置全部安静偏好。
+
+实现见 [Overview.tsx](./src/features/today/Overview.tsx) 与 [Advice.tsx](./src/features/today/Advice.tsx)。回归用例见 [规则测试](./tests/unit/overview.test.ts) 和 [跨页测试](./tests/e2e/overview.spec.ts)。
 
 ## H03 身体与情绪自评
 

@@ -41,6 +41,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     return
   const existing = s.sleep.find((r) => r.id === c.recordId)
   if (existing) {
+    if (existing.asleepAt === c.asleepAt && existing.awakeAt === c.awakeAt) return
     existing.asleepAt = c.asleepAt
     existing.awakeAt = c.awakeAt
     touch(existing, stamp.now)

@@ -27,6 +27,9 @@ test('首页使用当前场景和自评，短休中优先返回原活动', async
 
 test('撤回图书馆安静偏好后，首页和运动页都推荐步行', async ({ page }) => {
   await page.getByLabel('选择场景').selectOption('library')
+  await page.getByText('为什么推荐').click()
+  await expect(page.getByLabel('图书馆优先安静活动')).not.toBeChecked()
+  await page.getByLabel('图书馆优先安静活动').check()
   await expect(page.getByText('离屏短休')).toBeVisible()
   await page.getByRole('link', { name: '设置' }).click()
   await page.getByLabel('图书馆优先安静活动').uncheck()
@@ -47,7 +50,7 @@ test('首页跨日睡眠按小时和分钟显示，窄屏不溢出', async ({ pa
   await page.getByLabel('入睡时间').fill('2026-12-16T23:50')
   await page.getByLabel('醒来时间').fill('2026-12-17T07:10')
   await page.getByText('保存作息').click()
-  const sleep = page.getByRole('link', { name: /昨夜睡眠/ })
+  const sleep = page.getByRole('button', { name: /昨夜睡眠/ })
   await expect(sleep).toContainText(/7\s*小时\s*20\s*分/)
   expect(await sleep.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
 })

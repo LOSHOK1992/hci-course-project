@@ -14,6 +14,9 @@ test.beforeEach(async ({ page }) => {
 
 test('首页状态与短休感受分开，选择后换一种，按地点解释并撤回', async ({ page }) => {
   await page.getByLabel('选择场景').selectOption('library')
+  await page.getByText('为什么推荐').click()
+  await page.getByLabel('图书馆优先安静活动').check()
+  await page.getByText('为什么推荐').click()
   await page.getByRole('button', { name: '眼睛累' }).click()
   await page.getByLabel(/记为这次短休前的感受/).check()
   await page.getByRole('button', { name: '离屏短休' }).click()

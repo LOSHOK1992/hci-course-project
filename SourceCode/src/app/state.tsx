@@ -14,12 +14,34 @@ import type { Action, Command } from '../domain/commands'
 import type { Services, ContextHint } from '../ports'
 import { resolveHint } from '../domain/selectors'
 
+type AdviceChoice = { key: string; offset: number; until?: number; inconvenient?: boolean }
+type History = { current: Snapshot; undo?: Snapshot }
+// Only the current snapshot reaches storage. Never roll back a later edit.
+function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismiss'): History {
+  if (action === 'dismiss') return { current: history.current }
+  if (action === 'undo') return { current: history.undo ?? history.current }
+  if ('schemaVersion' in action) return { current: action }
+  const { command } = action
+  const current = reducer(history.current, action)
+  if (command.type === 'visibility')
+    return { current, undo: history.undo && reducer(history.undo, action) }
+  if (command.type === 'deleteRecord' || (command.type === 'checkIn' && command.answer === null))
+    return { current, undo: history.current }
+  return { current }
+}
+
 type Value = {
   state: Snapshot
   send: (command: Command) => string
   services: Services
   place?: Place
   choosePlace: (place?: Place) => void
+  minutes?: number
+  chooseMinutes: (minutes?: number) => void
+  choice?: AdviceChoice
+  setChoice: (value?: AdviceChoice) => void
+  undoDelete?: () => void
+  dismissUndo: () => void
   clear: () => void
 }
 const AppContext = createContext<Value | null>(null)
@@ -54,16 +76,27 @@ function load(services: Services) {
 }
 export function AppProvider({ services, children }: { services: Services; children: ReactNode }) {
   const [boot, setBoot] = useState(() => load(services))
-  const [state, dispatch] = useReducer(
-    (s: Snapshot, a: Action | Snapshot) => ('schemaVersion' in a ? a : reducer(s, a)),
-    boot.snapshot,
-  )
+  const [{ current: state, undo }, dispatch] = useReducer(withUndo, { current: boot.snapshot })
+  const [choice, setChoice] = useState<AdviceChoice>()
   const [failed, setFailed] = useState(false)
   const [manual, setManual] = useState<ContextHint | null>(null)
   const [hint, setHint] = useState<ContextHint | null>(null)
   const persisted = useRef(boot.snapshot)
   const send = useCallback(
     (command: Command) => {
+      if (
+        [
+          'startActivity',
+          'startStudy',
+          'closeDay',
+          'checkIn',
+          'tryAnother',
+          'preferences',
+        ].includes(command.type)
+      )
+        setChoice(undefined)
+      if (command.type === 'startActivity' || command.type === 'startStudy')
+        setManual((prev) => (prev ? { ...prev, availableSec: undefined } : prev))
       const id = services.newId()
       dispatch({ command, stamp: { now: services.clock.now(), id } })
       return id
@@ -106,6 +139,7 @@ export function AppProvider({ services, children }: { services: Services; childr
       setBoot({ snapshot, blocked: false })
       setFailed(false)
       setManual(null)
+      setChoice(undefined)
       setHint(null)
     } catch {
       setFailed(true)
@@ -121,18 +155,37 @@ export function AppProvider({ services, children }: { services: Services; childr
       setFailed(false)
     }
   }
-  function choosePlace(place?: Place) {
+  const current = resolveHint(manual, hint, services.clock.now())
+  const place = current?.place
+  const minutes = current?.availableSec ? Math.floor(current.availableSec / 60) : undefined
+  function chooseContext(place?: Place, minutes?: number) {
+    setChoice(undefined)
     setManual({
       place,
+      availableSec: minutes ? minutes * 60 : undefined,
       observedAt: services.clock.now(),
       expiresAt: Number.MAX_SAFE_INTEGER,
       source: 'manual',
       reasons: ['手动选择'],
     })
   }
-  const place = resolveHint(manual, hint, services.clock.now())?.place
   return (
-    <AppContext.Provider value={{ state, send, services, place, choosePlace, clear }}>
+    <AppContext.Provider
+      value={{
+        state,
+        send,
+        services,
+        place,
+        choosePlace: (v) => chooseContext(v, minutes),
+        minutes,
+        chooseMinutes: (v) => chooseContext(place, v),
+        choice,
+        setChoice,
+        undoDelete: undo ? () => dispatch('undo') : undefined,
+        dismissUndo: () => dispatch('dismiss'),
+        clear,
+      }}
+    >
       <div data-reduced={state.preferences.reducedMotion}>
         {boot.blocked && (
           <div role="alert">

@@ -12,7 +12,39 @@ export function clearSwitch(s: Snapshot, place: Place | undefined, now: number) 
   }
 }
 
+function removeRecord(
+  s: Snapshot,
+  c: Extract<TodayCommand, { type: 'deleteRecord' }>,
+  now: number,
+) {
+  if (c.kind === 'sleep') {
+    s.sleep = s.sleep.filter((row) => row.id !== c.id)
+    s.checkIns = s.checkIns.filter((row) => row.sleepId !== c.id)
+    return
+  }
+  const record = s.activities.find((row) => row.id === c.id && row.status === 'confirmed')
+  if (!record) return
+  s.activities = s.activities.filter((row) => row.id !== c.id)
+  s.checkIns = s.checkIns.filter((row) => row.activityId !== c.id)
+  if (s.runtime.pendingUndo?.activityId === c.id) delete s.runtime.pendingUndo
+  const interval = s.breaks.find((row) => row.id === record.breakId)
+  if (!interval) return
+  // Several activities can share one learning break, including an active timer.
+  const linked = s.activities.filter((row) => row.breakId === interval.id)
+  if (!linked.length) {
+    s.breaks = s.breaks.filter((row) => row.id !== interval.id)
+    if (s.runtime.openBreakId === interval.id) delete s.runtime.openBreakId
+  } else {
+    const confirmed = linked
+      .filter((a) => a.status === 'confirmed')
+      .map((a) => a.endedAt ?? a.createdAt)
+    interval.confirmedAt = confirmed.length ? Math.min(...confirmed) : null
+    touch(interval, now)
+  }
+}
+
 export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
+  if (c.type === 'deleteRecord') return removeRecord(s, c, stamp.now)
   if (c.type === 'preferences') {
     Object.assign(s.preferences, c.patch)
     return
