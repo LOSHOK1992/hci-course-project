@@ -35,12 +35,16 @@ export interface ContextPort {
 }
 
 export type CounterEvent =
+  | { type: 'frame'; view: import('../domain/reach').ReachView }
   | { type: 'sample'; count: number; source: 'manual' | 'pose' }
   | { type: 'status'; state: 'ready' | 'lost' | 'denied' | 'unavailable' }
 export interface CounterPort {
   input?(count: number): void
   start(activityId: string, emit: (event: CounterEvent) => void, signal: AbortSignal): Promise<void>
   stop(): void
+}
+export interface PoseCounterPort extends CounterPort {
+  begin(): void
 }
 export interface SoundPort {
   play(
@@ -59,5 +63,6 @@ export interface Services {
   avatar: AvatarPort
   context: ContextPort
   counter: () => CounterPort
+  poseCounter: (video: HTMLVideoElement, side: 'left' | 'right') => PoseCounterPort
   newId(): string
 }

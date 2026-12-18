@@ -26,6 +26,7 @@ const Stretch = lazy(() =>
 )
 const Review = lazy(() => import('../features/move/Review'))
 const RoutesPage = lazy(() => import('../features/move/RoutesPage'))
+const Reach = lazy(() => import('../features/move/Reach'))
 const defaults = createServices()
 const entries = [
   ['/today', '今天', LayoutGrid],
@@ -139,6 +140,14 @@ export default function App({ services = defaults }) {
                 />
                 <Route path="/study/:id" element={<StudySession />} />
                 <Route path="/move" element={<Move />} />
+                <Route
+                  path="/move/reach"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开抬手触达…</p>}>
+                      <Reach />
+                    </Suspense>
+                  }
+                />
                 <Route
                   path="/move/review"
                   element={

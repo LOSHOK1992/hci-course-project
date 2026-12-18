@@ -59,7 +59,7 @@ const activity = entity.extend({
   deadline: instant.optional(),
   chime: z.boolean().optional(),
   place: z.enum(places).optional(),
-  kind: z.enum(['walk', 'run', 'ball', 'other', 'break', 'nap', 'breathing', 'stretch']),
+  kind: z.enum(['walk', 'run', 'ball', 'other', 'reach', 'break', 'nap', 'breathing', 'stretch']),
   breakId: id.optional(),
   status: z.enum(['active', 'paused', 'confirmed']),
   startedAt: instant.nullable(),

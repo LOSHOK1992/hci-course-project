@@ -195,6 +195,23 @@
 .paths > * {
   flex: 1;
 }
+.paths a.reach {
+  background: #e2f3e5;
+  color: var(--strong);
+}
+@media (max-width: 740px) {
+  .paths a.reach {
+    flex-basis: 100%;
+  }
+  .paths a.reach span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+}
 .paths a {
   display: flex;
   align-items: center;

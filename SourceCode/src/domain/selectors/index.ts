@@ -157,6 +157,7 @@ export function resolveHint(manual: ContextHint | null, other: ContextHint | nul
 export function activePath(s: Snapshot) {
   const a = currentActivity(s)
   const study = currentStudy(s)
+  if (a?.kind === 'reach') return '/move/reach'
   if (a) return '/' + (isMove(a) ? 'move' : a.kind) + '/' + a.id
   if (study) return '/study/' + study.id
   return null

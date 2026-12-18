@@ -22,12 +22,12 @@ npm run dev
 | `npm run check` | 依次检查 ESLint、单元与组件测试、类型和生产构建 |
 | `npm run test:e2e` | Playwright 启动独立测试服务并跑桌面、手机视口。预留本机 5183 端口 |
 | `npm run build` / `npm run preview` | 生成 `dist/` 并本地预览。生产路径为 `/hci-course-project/`，不直接双击 HTML |
-| `npm run test:preview` | 构建后用本机 5184 端口启动默认生产预览，检查桌面与手机视口的首页、周报和校园路线 |
+| `npm run test:preview` | 构建后用本机 5184 端口启动默认生产预览，检查桌面与手机视口的首页、周报、校园路线与体感模型加载 |
 | `npm run format` | 格式化源代码和测试。小改动可仅对自己修改的文件执行 `npx prettier --write 文件名` |
 
 Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用它。其他环境首次运行先执行 `npx playwright install chromium`，或用环境变量 `PW_CHANNEL=chrome` 选择已安装的 Chrome。CI 配置见 [frontend.yml](../.github/workflows/frontend.yml)，会检查涉及前端代码的合并请求及 main 更新，不执行发布。
 
-当前锁文件对应 React / React DOM 19.3.1、React Router DOM 7.18.8、TypeScript 5.9.3、Vite 7.3.8、Zod 4.6.7、Vitest 4.1.12、Playwright 1.66.0。依赖变化以 `package-lock.json` 为准，更新依赖时同时提交清单和锁文件。图表与姿态识别库等到相应功能开始时再安装。
+当前锁文件对应 React / React DOM 19.3.1、React Router DOM 7.18.8、TypeScript 5.9.3、Vite 7.3.8、Zod 4.6.7、Vitest 4.1.12、Playwright 1.66.0、@mediapipe/tasks-vision 0.10.32。依赖变化以 `package-lock.json` 为准，更新依赖时同时提交清单和锁文件。
 
 ## 四个模块的开发入口
 
@@ -37,7 +37,7 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 | --- | --- | --- |
 | [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | 后续根据用户测试调整建议排序和明细展示 |
 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L01–L03 学习小结、渐进提醒、关联撤销、远眺或闭眼短休 |
-| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id` | [move.ts](./src/domain/rules/move.ts) | M01–M02 条件匹配、名称和次数更正、步行补记与冲突处理 |
+| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id`、`#/move/reach` | [move.ts](./src/domain/rules/move.ts)、[reach.ts](./src/domain/reach.ts) | M01–M03 条件匹配、计时、体感计数与纠错、步行补记与冲突处理 |
 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01–R03 定时午休、睡前收尾与撤销、睡眠草稿和周视图 |
 
 `#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更后检查受影响的跨页流程。
@@ -73,7 +73,7 @@ export function Example() {
 - 运动页可叠加安静、姿势、空间条件。自由活动支持自定义名称，活动明细可更正名称、次数和时长。只在与一条连续手动补记的步行部分重叠且能精确计算合并时长时提供合并，保留原记录和反馈。重复、跨多条记录、与学习计时冲突等情况需调整时间。
 - 午休可按时长或最晚起身时间开始。后者以校园时间为准，限定未来 3 小时，不能暂停或延长。短休和午休共用提示音偏好，默认静音，安静偏好和夜间静音优先。提示音依赖浏览器允许的前台音频播放，刷新、锁屏或后台运行时请另设系统闹钟。
 - 休息页可设每日收尾时间。收尾后的静音期内，未开始新任务时可从今天页撤销，原任务恢复到暂停状态。便签可修改或归档。只暂存入睡或醒来时间会保留一份本机草稿，补全并保存后才按醒来日计入周视图。
-- 对应 [规则测试](./tests/unit/stage4.test.ts) 和 [跨页测试](./tests/e2e/stage4.spec.ts)。体感计数和 R05 综合放松流程仍在后续计划内。
+- 对应 [规则测试](./tests/unit/stage4.test.ts) 和 [跨页测试](./tests/e2e/stage4.spec.ts)。R05 综合放松流程与 M03 体感计数分别见第十和第十三阶段。
 
 ### 第五阶段 · 第二批四项功能
 
@@ -205,13 +205,32 @@ export function Example() {
 
 本轮复测可依次执行 `npm run check`、`npm run test:preview` 和 `npm run test:e2e -- stage12.spec.ts`。前两条验证规则、类型和实际构建产物，最后一条覆盖时段互斥、原记录更正、跨周期撤销与刷新。
 
-### 三个后续扩展
+### 第十三阶段 · M03 体感运动与动作计数
 
-[接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。基础版不请求摄像头和定位权限。
+在本机用 `localhost` 打开应用。用手机访问电脑上的服务时请使用受信任的 HTTPS 地址。进入「运动 → 抬手触达」后，可以直接选「仅计时」，也可以按以下步骤使用相机。
+
+1. 选左手或右手，把设备放稳。点「开启体感」后才请求前置相机，无需麦克风权限。双肩和双手入框后，先放下双手，再将选定的手抬到肩膀上方，各停约半秒。试抬不计次。
+2. 放下双手，点「准备好了」。倒计时 3 秒后，从低位抬到叶子高度，再回到低位，计 1 次。橙色光点跟随手腕。保持举手不会连加。手腕出框时计时继续，识别暂停，已完成次数保留，半次作废。回框后先放下手。
+3. 暂停、切后台或离开页面会关闭摄像头。返回后可重新开启并校准，也可以继续仅计时。拒绝授权、模型加载失败时也可改用计时。开始前选择「仅计时」会进普通运动计时页，运动中切换则沿用同一条活动。
+4. 点「结束运动」后核对次数和时长，按加减按钮纠错。保存后在首页明细查看计数来源，在「运动回顾 → 体感 · 抬手触达」单独筛选。修改过的识别次数标注「本人修正」。放弃记录不进入统计。
+
+**数据与部署**　[相机适配器](./src/adapters/pose.ts)只在本机处理画面，不上传、不录制、不保存逐帧关键点。未确认次数仅在当前页面会话内保留。刷新会丢失这些次数，计时转为暂停，核对时可手动填写。确认后只在活动中保存最终次数、来源和修正标记等记录字段。
+
+[识别模块](./src/adapters/vision.ts)按需加载 [MediaPipe Tasks Vision](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js) 和对应的一套 WASM 文件。SDK 的 [Apache 2.0 许可文本](./public/models/mediapipe-LICENSE.txt)随构建输出。[Pose Landmarker Lite 模型](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker)使用 [float16 第 1 版](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)，已放入 `public/models/pose_landmarker_lite.task`。部署时保留整个 `dist` 目录结构。首次开启会从本站加载约 17 MB 的模型及 WASM 资源，实际传输量取决于压缩与缓存。
+
+**复测方法**
+
+- `npm test -- stage13` 用合成关键点检查左右手、静止、连续五次、保持十秒、出框和统计。执行 `npm run test:e2e -- stage13.spec.ts` 用模拟摄像头和可控手腕轨迹验证授权、校准、纠错、暂停、刷新与退出。
+- 先执行 `npm run check`，再执行 `npm run test:preview`。生产预览使用真实模型和模拟空画面，核对项目子路径、按需加载和无人时无法开始。
+- **真人实测待完成。** 建议用两台手机和演示电脑，各做两组 10 次，逐组记录人工次数、漏计、多计、机位和光线。再检查持续举手 10 秒、半次出框、拒绝权限、切后台与关闭相机。详见[技术评估与真机小测](../校园全天候健康管家-技术实现与开发难度评估.md)。
+
+### 三个扩展接口
+
+[接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。应用不请求定位权限，只有本人点击「开启体感」时才请求摄像头权限。
 
 - **AvatarPort** 首页通过 `AvatarSlot` 将只读状态传给[杉团插画](./src/adapters/shantuan/index.ts)。新用户默认显示，旧快照沿用已存偏好。可在设置中隐藏角色、减少动效，或点首页的嫩芽按钮重新显示。角色只响应应用状态，不改写活动。
 - **ContextPort** 默认不提供推测。当前地点由用户手选，保存在会话内。后续通过 `read` 提供有来源和有效期的候选信息，手动更正优先。
-- **CounterPort** 当前由手动次数输入驱动，提交前可以更正。接入体感时将采样生命周期从结算表单移到主动授权的运动阶段，使用累计值并区分来源。离开页面或切后台要停止设备。
+- **CounterPort** 普通运动保留手填次数。[抬手触达](./src/features/move/Reach.tsx)通过扩展的 `PoseCounterPort` 控制取景、开始和停止，按每次开启后的累计值更新界面。
 
 ## 第一条联调路径
 

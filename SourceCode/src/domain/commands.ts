@@ -81,6 +81,7 @@ export type MoveCommand =
       count: number | null
       source: Activity['source']
       countSource?: Activity['countSource']
+      countCorrected?: boolean
       corrected: boolean
     }
   | {

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Pause, Play, Square } from 'lucide-react'
 import { routeLabel } from '../../domain/selectors/routes'
 import { Lake, MoveProgress } from './Lake'
@@ -41,7 +41,7 @@ function CountField({ activityId }: { activityId: string }) {
           if (event.type === 'sample') {
             setSource(event.source)
             setValue(String(event.count))
-          } else setStatus(event.state)
+          } else if (event.type === 'status') setStatus(event.state)
         },
         controller.signal,
       )
@@ -108,6 +108,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
       window.removeEventListener('pageshow', restore)
     }
   }, [mode, activity, services])
+  if (activity?.kind === 'reach') return <Navigate replace to="/move/reach" />
   if (!activity || activity.id !== id || (isMove(activity) ? 'move' : activity.kind) !== mode)
     return <Missing to={mode === 'nap' ? '/rest' : '/today'} />
   const nap = mode === 'nap'

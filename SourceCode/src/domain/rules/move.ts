@@ -325,7 +325,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       active.countSource =
         c.count === null ? undefined : (c.countSource ?? (c.source === 'pose' ? 'pose' : 'manual'))
       active.durationCorrected = c.corrected
-      active.corrected = c.corrected
+      if (active.countSource === 'pose') active.countCorrected = !!c.countCorrected
+      active.corrected = c.corrected || !!active.countCorrected
       clearSwitch(s, active.place, now)
       if (b) {
         b.confirmedAt ??= now

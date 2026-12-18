@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
+  Hand,
   MapPinned,
   Check,
   ChevronRight,
@@ -430,6 +431,7 @@ export function Move() {
   const origin = useLocation().state
   const [log, setLog] = useState(origin?.panel === 'trends')
   const active = currentActivity(state)
+  if (active?.kind === 'reach') return <Navigate replace to="/move/reach" />
   if (active && isMove(active)) return <Navigate replace to={'/move/' + active.id} />
   const quiet = place === 'dorm' || prefersQuiet(state, place, now)
   const heading = active
@@ -447,6 +449,13 @@ export function Move() {
         <>
           {!log && (
             <div className={explore.paths}>
+              <Link to="/move/reach" className={explore.reach}>
+                <Hand size={22} />
+                <span>
+                  <b>抬手触达</b>
+                  <small>体感计数 · 可仅计时</small>
+                </span>
+              </Link>
               <Link to="/move/routes" state={origin}>
                 <MapPinned size={22} />
                 <span>

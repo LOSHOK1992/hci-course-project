@@ -2,7 +2,7 @@ import type { Snapshot } from '../model'
 import { dayKey, campusTime } from '../time'
 import { dayMs, movementBetween, startOfWeek } from './progress'
 
-export const projects = ['all', 'walk', 'run', 'ball', 'other'] as const
+export const projects = ['all', 'walk', 'run', 'ball', 'other', 'reach'] as const
 export type Project = (typeof projects)[number]
 export type Period = 'week' | 'month'
 

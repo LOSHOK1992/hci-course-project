@@ -13,7 +13,7 @@ import { reducer } from '../domain/reducer'
 import type { Action, Command } from '../domain/commands'
 import type { Services, ContextHint } from '../ports'
 import { closeSpan } from '../domain/time'
-import { resolveHint } from '../domain/selectors'
+import { resolveHint, currentActivity } from '../domain/selectors'
 
 type AdviceChoice = { key: string; offset: number; until?: number; inconvenient?: boolean }
 type History = { current: Snapshot; undo?: Snapshot }
@@ -32,6 +32,7 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
 }
 
 type Value = {
+  reachDraft: { current: { id: string; count: number } | null }
   state: Snapshot
   send: (command: Command) => string
   services: Services
@@ -72,6 +73,11 @@ export function useNow() {
 function load(services: Services) {
   try {
     const snapshot = services.store.load() ?? initialState()
+    const reach = currentActivity(snapshot)
+    if (reach?.kind === 'reach' && reach.status === 'active') {
+      closeSpan(reach.runningSpans, snapshot.savedAt)
+      reach.status = 'paused'
+    }
     // A crashed tab gives no evidence of visibility after the last saved event.
     if (snapshot.sound && (snapshot.sound.preview || snapshot.sound.until <= services.clock.now()))
       delete snapshot.sound
@@ -83,6 +89,8 @@ function load(services: Services) {
   }
 }
 export function AppProvider({ services, children }: { services: Services; children: ReactNode }) {
+  // Keep unconfirmed totals across in-app navigation, outside the persisted snapshot.
+  const reachDraft = useRef<{ id: string; count: number } | null>(null)
   const [boot, setBoot] = useState(() => load(services))
   const [{ current: state, undo }, dispatch] = useReducer(withUndo, { current: boot.snapshot })
   const [choice, setChoice] = useState<AdviceChoice>()
@@ -140,6 +148,7 @@ export function AppProvider({ services, children }: { services: Services; childr
   }, [boot, send])
   function clear() {
     try {
+      reachDraft.current = null
       services.store.clear()
       const snapshot = initialState()
       persisted.current = snapshot
@@ -180,6 +189,7 @@ export function AppProvider({ services, children }: { services: Services; childr
   return (
     <AppContext.Provider
       value={{
+        reachDraft,
         state,
         send,
         services,

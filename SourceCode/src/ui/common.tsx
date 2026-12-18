@@ -12,6 +12,7 @@ export const labels: Record<Activity['kind'], string> = {
   run: '跑步',
   ball: '球类',
   other: '自由活动',
+  reach: '体感 · 抬手触达',
   break: '离屏短休',
   nap: '午休',
   breathing: '呼吸练习',
