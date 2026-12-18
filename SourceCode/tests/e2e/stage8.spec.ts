@@ -143,7 +143,8 @@ test('L07 摄像头识别失败时可以重试或退出，不产生虚假练习�
   await page.getByText('结束跟做').click()
   await expect(region).toContainText('00:00:00')
   await page.getByText('返回学习').click()
-  await page.getByText('肩颈放松', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/study$/)
+  await page.getByRole('link', { name: '肩颈放松', exact: true }).click()
   await expect(page.getByText('开始摄像头识别')).toBeVisible()
   const stretches = await page.evaluate(
     () =>
