@@ -1,3 +1,19 @@
+.posture {
+  border-radius: 16px;
+  color: var(--main);
+  background: var(--soft);
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+}
+.posture:hover {
+  background: #d8ecde;
+}
+.posture small {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+}
 [data-scene] .task {
   font-size: clamp(17px, 1.75vw, 24px);
   margin: 6px 0 0;

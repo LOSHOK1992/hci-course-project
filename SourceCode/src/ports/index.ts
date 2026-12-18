@@ -47,6 +47,16 @@ export interface PoseCounterPort extends CounterPort {
   begin(practice?: boolean): void
   slow(): void
 }
+export type CameraFailure = 'denied' | 'unavailable'
+export interface PoseCameraPort {
+  start(
+    signal: AbortSignal,
+    frame: (points: readonly import('../domain/posture').Landmark[], at: number) => void,
+    fail: (reason: CameraFailure) => void,
+    ready?: () => void,
+  ): Promise<void>
+  stop(): void
+}
 export interface SoundPort {
   play(
     plan: SoundPlan,
@@ -64,6 +74,7 @@ export interface Services {
   avatar: AvatarPort
   context: ContextPort
   counter: () => CounterPort
+  postureCamera: (video: HTMLVideoElement) => PoseCameraPort
   poseCounter: (
     video: HTMLVideoElement,
     side: 'left' | 'right',

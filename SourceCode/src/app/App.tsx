@@ -7,7 +7,7 @@ import { AppProvider, useApp } from './state'
 import { createServices } from './services'
 import { Today, Records, SettingsPage } from '../features/today'
 import { UndoNotice } from '../features/today/Overview'
-import { Study, StudySession } from '../features/study'
+import { Study } from '../features/study'
 import { Move, ActivityPage } from '../features/move'
 import { Breathing } from '../features/rest/Breathing'
 import { Rhythm } from '../features/rest/Rhythm'
@@ -121,7 +121,7 @@ export default function App({ services = defaults }) {
                 <Route path="/rest/records/:id" element={<Records />} />
                 <Route path="/study/records/:id" element={<Records />} />
                 <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/study" element={<Study />} />
+                <Route path="/study/:id?" element={<Study />} />
                 <Route
                   path="/study/usage"
                   element={
@@ -138,7 +138,6 @@ export default function App({ services = defaults }) {
                     </Suspense>
                   }
                 />
-                <Route path="/study/:id" element={<StudySession />} />
                 <Route path="/move" element={<Move />} />
                 <Route
                   path="/move/reach"

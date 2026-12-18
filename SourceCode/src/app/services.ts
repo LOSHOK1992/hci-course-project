@@ -1,5 +1,5 @@
 import { Soundscape } from '../adapters/soundscape'
-import { PoseCounter } from '../adapters/pose'
+import { PoseCamera, PoseCounter } from '../adapters/pose'
 import { ManualContext, ManualCounter, systemClock } from '../adapters/defaults'
 import { shantuan } from '../adapters/shantuan'
 import { localSnapshot } from '../adapters/storage'
@@ -12,6 +12,7 @@ export function createServices(): Services {
     avatar: shantuan,
     context: new ManualContext(() => null),
     counter: () => new ManualCounter(),
+    postureCamera: (video) => new PoseCamera(video, 250),
     poseCounter: (video, side, round) => new PoseCounter(video, side, round),
     sound: () => new Soundscape(),
     newId: () =>

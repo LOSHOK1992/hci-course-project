@@ -3,10 +3,11 @@ import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
 import { ConflictLink } from '../../ui/ConflictLink'
 import { Fatigue } from './Fatigue'
 import { FatigueHistory } from '../../ui/Feedback'
-import { useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Armchair,
+  ScanFace,
   Bell,
   BellOff,
   BookOpen,
@@ -40,6 +41,24 @@ import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling, FeedbackPrompt, SwitchNote } from '../../ui/Feedback'
 import campus from '../../ui/Campus.module.css'
 import styles from './Study.module.css'
+
+const Posture = lazy(() => import('./Posture'))
+
+function PostureEntry() {
+  const [open, setOpen] = useState(false)
+  if (open)
+    return (
+      <Suspense fallback={<p role="status">正在打开坐姿提示…</p>}>
+        <Posture close={() => setOpen(false)} />
+      </Suspense>
+    )
+  return (
+    <button className={styles.posture} onClick={() => setOpen(true)} aria-label="坐姿提示">
+      <ScanFace size={20} />
+      坐姿提示 <small>可选 · 开启前先了解相机用途</small>
+    </button>
+  )
+}
 
 function Desk({ now, children, session }: { now: number; children: ReactNode; session?: Session }) {
   const { place, state } = useApp()
@@ -85,21 +104,38 @@ function Desk({ now, children, session }: { now: number; children: ReactNode; se
 }
 
 export function Study() {
-  const { state, send } = useApp()
-  const navigate = useNavigate()
+  const { state } = useApp()
+  const { id } = useParams()
   const now = useNow()
-  const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
-  const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
   const study = currentStudy(state)
+  if (id && (!study || study.id !== id)) return <Missing to="/study" />
   if (currentActivity(state))
     return (
       <Desk now={now}>
         <Ongoing />
       </Desk>
     )
-  if (study) return <Navigate replace to={'/study/' + study.id} />
   return (
-    <Desk now={now}>
+    <Desk now={now} session={study}>
+      {(!study || state.runtime.activeRef?.kind === 'study') && <PostureEntry />}
+      {!study ? (
+        <StudyStart />
+      ) : id ? (
+        <StudySession study={study} now={now} />
+      ) : (
+        <Navigate replace to={'/study/' + study.id} />
+      )}
+    </Desk>
+  )
+}
+
+function StudyStart() {
+  const { state, send } = useApp()
+  const navigate = useNavigate()
+  const [minutes, setMinutes] = useState(String(state.preferences.intervalSec / 60))
+  const [custom, setCustom] = useState(![25, 45, 50].includes(Number(minutes)))
+  return (
+    <>
       <form
         className={styles.card}
         onSubmit={(event) => {
@@ -179,7 +215,7 @@ export function Study() {
       </form>
       <StudyTools />
       <FatigueHistory />
-    </Desk>
+    </>
   )
 }
 
@@ -438,23 +474,14 @@ function Note({
   )
 }
 
-export function StudySession() {
-  const { id } = useParams()
+function StudySession({ study, now }: { study: Session; now: number }) {
+  const id = study.id
   const location = useLocation()
   const { state, send } = useApp()
-  const now = useNow()
   const navigate = useNavigate()
-  const study = currentStudy(state)
   const reminder = currentReminder(state)
   const [openId, setOpenId] = useState<string>()
   const entry = state.breaks.find((b) => b.id === state.runtime.pendingUndo?.breakId)
-  if (!study || study.id !== id) return <Missing to="/study" />
-  if (currentActivity(state))
-    return (
-      <Desk now={now}>
-        <Ongoing />
-      </Desk>
-    )
   const seated = study.seatedSpans.at(-1)
   const running = state.runtime.activeRef?.kind === 'study'
   const view = selectAvatarView(state, now)
@@ -476,7 +503,7 @@ export function StudySession() {
     />
   )
   return (
-    <Desk now={now} session={study}>
+    <>
       {choosing ? note : due && <Reminder key={reminder.id} open={() => setOpenId(reminder.id)} />}
       {entry && <Backfill key={entry.id} entry={entry} />}
       <div className={choosing ? undefined : styles.pair}>
@@ -569,6 +596,6 @@ export function StudySession() {
           ))}
         </section>
       )}
-    </Desk>
+    </>
   )
 }
