@@ -1,4 +1,6 @@
 import type {
+  SoundPlan,
+  Relaxation,
   Suggestion,
   CampusRoute,
   WalkPlan,
@@ -88,6 +90,9 @@ export type MoveCommand =
     }
 
 export type RestCommand =
+  | { type: 'setSound'; plan?: SoundPlan }
+  | { type: 'finishRelax'; routine: Relaxation['routine'] }
+  | { type: 'relaxFeedback'; id: string; answer?: Relaxation['answer'] }
   | { type: 'morning'; date: string; field: 'quality' | 'energy'; score: number | null }
   | { type: 'undoClose'; windDownId: string }
   | { type: 'editWindNote'; windDownId: string; note: string; archived: boolean }

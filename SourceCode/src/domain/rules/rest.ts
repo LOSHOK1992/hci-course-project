@@ -1,5 +1,5 @@
 import type { RestCommand, Stamp } from '../commands'
-import type { Snapshot } from '../model'
+import { soundPlan, type Snapshot } from '../model'
 import { currentActivity, currentStudy } from '../selectors'
 import { campusTime, dayKey } from '../time'
 import { finish, meta, touch } from './shared'
@@ -12,6 +12,29 @@ export function validSleepPoint(at: number, now: number) {
 }
 
 export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
+  if (c.type === 'setSound') {
+    if (!c.plan) {
+      delete s.sound
+      return
+    }
+    const parsed = soundPlan.safeParse(c.plan)
+    if (parsed.success && c.plan.until > stamp.now && c.plan.until - stamp.now <= 86400000)
+      s.sound = parsed.data
+    return
+  }
+  if (c.type === 'finishRelax') {
+    if (!currentActivity(s) && !currentStudy(s))
+      s.relaxations.unshift({ ...meta(stamp, 'relax'), routine: c.routine })
+    return
+  }
+  if (c.type === 'relaxFeedback') {
+    const record = s.relaxations.find((r) => r.id === c.id)
+    if (record) {
+      record.answer = c.answer
+      touch(record, stamp.now)
+    }
+    return
+  }
   if (c.type === 'morning') {
     const at = campusTime(c.date + 'T00:00')
     if (!Number.isFinite(at) || at < 0 || at > stamp.now || dayKey(at) !== c.date) return

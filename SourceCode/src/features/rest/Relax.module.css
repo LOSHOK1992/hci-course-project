@@ -1,0 +1,164 @@
+.card,
+.stage {
+  display: grid;
+  gap: 17px;
+  padding: 24px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  border-radius: 24px;
+  background: #fff;
+  border: 1px solid #e4e5ed;
+  box-shadow: 0 8px 26px #33385a08;
+  color: #333858;
+}
+.card h2 {
+  color: #353659;
+}
+.tabs,
+.controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+.card button,
+.stage button {
+  padding: 11px 8px;
+  background: #eeedf9;
+  color: #4f4e80;
+  min-height: 48px;
+  border-radius: 15px;
+}
+.tabs button {
+  flex-direction: column;
+}
+.card button:hover,
+.stage button:hover {
+  background: #e0e0f8;
+}
+.card button[aria-pressed='true'],
+.card > button:not(:global(.secondary)),
+.stage .main {
+  background: #57578d;
+  color: white;
+}
+.card button[aria-pressed='true'] svg {
+  color: #ffde97;
+}
+.card > button:not(:global(.secondary)):hover,
+.stage .main:hover {
+  background: #414373;
+}
+.preview {
+  display: grid;
+  gap: 12px;
+  background: #f7f6fc;
+  border-radius: 18px;
+  padding: 16px;
+}
+.preview div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 15px;
+}
+.preview b {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #ffe4bc;
+  color: #745231;
+}
+.preview span {
+  font-size: 14px;
+  color: #646385;
+}
+.stage {
+  min-height: min(73dvh, 710px);
+  grid-template-rows: auto 1fr auto;
+  margin-top: 36px;
+  background: #f8f7fe;
+}
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+.focus {
+  text-align: center;
+  align-self: center;
+  justify-items: center;
+  display: grid;
+  gap: 18px;
+  padding: 26px 0;
+}
+.focus > svg {
+  color: #826335;
+}
+.stage p {
+  color: inherit;
+  text-align: center;
+  font-size: 16px;
+  max-width: 420px;
+}
+.focus strong {
+  font-size: clamp(34px, 6vw, 60px);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.stage .main {
+  font-size: 20px;
+  min-height: 64px;
+  border-radius: 24px;
+  width: min(290px, 100%);
+}
+.stage[data-dark='true'] {
+  color: #e1e5fc;
+  background: #252c48;
+  border-color: #40476c;
+}
+.stage[data-dark='true'] button {
+  background: #3d456b;
+  color: inherit;
+}
+.stage[data-dark='true'] button:hover {
+  background: #515d88;
+}
+.stage[data-dark='true'] .main {
+  background: #efdaaf;
+  color: #302e54;
+}
+.stage[data-dark='true'] .focus > svg {
+  color: #efdaaf;
+}
+@media (max-width: 560px) {
+  .card,
+  .stage {
+    padding: 16px;
+    gap: 14px;
+  }
+  .tabs,
+  .controls {
+    gap: 5px;
+  }
+  .controls button,
+  .tabs button {
+    font-size: 14px;
+    padding-inline: 2px;
+    gap: 4px;
+  }
+  .preview {
+    padding: 13px;
+  }
+  .preview div {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .focus h1 {
+    font-size: 24px;
+  }
+}

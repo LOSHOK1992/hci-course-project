@@ -1,6 +1,7 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { HashRouter, useLocation, Route, Routes, Navigate, Link } from 'react-router-dom'
 import { BookOpen, Footprints, Moon, LayoutGrid, Settings, ShieldCheck } from 'lucide-react'
+import { SoundProvider, MiniPlayer } from '../features/rest/SoundPlayer'
 import { SessionNotice } from '../ui/Session'
 import { AppProvider, useApp } from './state'
 import { createServices } from './services'
@@ -16,6 +17,7 @@ import logo from '../ui/mark.svg'
 import styles from './Shell.module.css'
 import '../ui/base.css'
 
+const Relax = lazy(() => import('../features/rest/Relax'))
 const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ default: m.Usage })))
 const Stretch = lazy(() =>
   import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
@@ -71,79 +73,90 @@ export default function App({ services = defaults }) {
   return (
     <AppProvider services={services}>
       <HashRouter>
-        <StudyVisibility />
-        <div className={styles.shell}>
-          <aside className={styles.sidebar}>
-            <Link className={styles.logo} to="/today">
-              <img src={logo} width="36" height="38" alt="" />
-              校园健康管家
-            </Link>
-            <Navigation />
-            <div className={styles.local}>
-              <ShieldCheck size={17} /> 数据仅保存在本机
-            </div>
-          </aside>
-          <main className={styles.content}>
-            <Link className={styles.mobileSettings} to="/settings" aria-label="设置">
-              <Settings size={21} />
-            </Link>
-            <SessionNotice />
-            <Routes>
-              <Route path="/today" element={<Today />} />
-              <Route path="/today/trends" element={<Trends />} />
-              <Route path="/rest/rhythm" element={<Rhythm />} />
-              <Route path="/rest/breathe" element={<Breathing />} />
-              <Route path="/records/:id" element={<Records />} />
-              <Route path="/move/records/:id" element={<Records />} />
-              <Route path="/rest/records/:id" element={<Records />} />
-              <Route path="/study/records/:id" element={<Records />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/study" element={<Study />} />
-              <Route
-                path="/study/usage"
-                element={
-                  <Suspense fallback={<p role="status">正在打开回顾…</p>}>
-                    <Usage />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/study/stretch"
-                element={
-                  <Suspense fallback={<p role="status">正在打开示范…</p>}>
-                    <Stretch />
-                  </Suspense>
-                }
-              />
-              <Route path="/study/:id" element={<StudySession />} />
-              <Route path="/move" element={<Move />} />
-              <Route
-                path="/move/review"
-                element={
-                  <Suspense fallback={<p role="status">正在打开回顾…</p>}>
-                    <Review />
-                  </Suspense>
-                }
-              />
-              <Route
-                path="/move/routes"
-                element={
-                  <Suspense fallback={<p role="status">正在打开校园路线…</p>}>
-                    <RoutesPage />
-                  </Suspense>
-                }
-              />
-              <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />
-              <Route path="/break/:id" element={<ActivityPage key="break" mode="break" />} />
-              <Route path="/nap/:id" element={<ActivityPage key="nap" mode="nap" />} />
-              <Route path="/rest" element={<Rest />} />
-              <Route path="/wind-down" element={<WindDown />} />
-              <Route path="/sleep" element={<Sleep />} />
-              <Route path="*" element={<Navigate to="/today" replace />} />
-            </Routes>
-            <UndoNotice />
-          </main>
-        </div>
+        <SoundProvider>
+          <StudyVisibility />
+          <div className={styles.shell}>
+            <aside className={styles.sidebar}>
+              <Link className={styles.logo} to="/today">
+                <img src={logo} width="36" height="38" alt="" />
+                校园健康管家
+              </Link>
+              <Navigation />
+              <div className={styles.local}>
+                <ShieldCheck size={17} /> 数据仅保存在本机
+              </div>
+            </aside>
+            <main className={styles.content}>
+              <Link className={styles.mobileSettings} to="/settings" aria-label="设置">
+                <Settings size={21} />
+              </Link>
+              <MiniPlayer />
+              <SessionNotice />
+              <Routes>
+                <Route path="/today" element={<Today />} />
+                <Route path="/today/trends" element={<Trends />} />
+                <Route path="/rest/rhythm" element={<Rhythm />} />
+                <Route path="/rest/breathe" element={<Breathing />} />
+                <Route path="/records/:id" element={<Records />} />
+                <Route path="/move/records/:id" element={<Records />} />
+                <Route path="/rest/records/:id" element={<Records />} />
+                <Route path="/study/records/:id" element={<Records />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/study" element={<Study />} />
+                <Route
+                  path="/study/usage"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                      <Usage />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/study/stretch"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开示范…</p>}>
+                      <Stretch />
+                    </Suspense>
+                  }
+                />
+                <Route path="/study/:id" element={<StudySession />} />
+                <Route path="/move" element={<Move />} />
+                <Route
+                  path="/move/review"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                      <Review />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/move/routes"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开校园路线…</p>}>
+                      <RoutesPage />
+                    </Suspense>
+                  }
+                />
+                <Route path="/move/:id" element={<ActivityPage key="move" mode="move" />} />
+                <Route path="/break/:id" element={<ActivityPage key="break" mode="break" />} />
+                <Route path="/nap/:id" element={<ActivityPage key="nap" mode="nap" />} />
+                <Route path="/rest" element={<Rest />} />
+                <Route
+                  path="/rest/relax"
+                  element={
+                    <Suspense fallback={<p role="status">准备放松…</p>}>
+                      <Relax />
+                    </Suspense>
+                  }
+                />
+                <Route path="/wind-down" element={<WindDown />} />
+                <Route path="/sleep" element={<Sleep />} />
+                <Route path="*" element={<Navigate to="/today" replace />} />
+              </Routes>
+              <UndoNotice />
+            </main>
+          </div>
+        </SoundProvider>
       </HashRouter>
     </AppProvider>
   )

@@ -24,7 +24,7 @@ function withUndo(history: History, action: Action | Snapshot | 'undo' | 'dismis
   if ('schemaVersion' in action) return { current: action }
   const { command } = action
   const current = reducer(history.current, action)
-  if (command.type === 'visibility' || command.type === 'studyView')
+  if (command.type === 'visibility' || command.type === 'studyView' || command.type === 'setSound')
     return { current, undo: history.undo && reducer(history.undo, action) }
   if (command.type === 'deleteRecord' || (command.type === 'checkIn' && command.answer === null))
     return { current, undo: history.current }
@@ -73,6 +73,8 @@ function load(services: Services) {
   try {
     const snapshot = services.store.load() ?? initialState()
     // A crashed tab gives no evidence of visibility after the last saved event.
+    if (snapshot.sound && (snapshot.sound.preview || snapshot.sound.until <= services.clock.now()))
+      delete snapshot.sound
     closeSpan(snapshot.studyViews, snapshot.savedAt)
     closeSpan(snapshot.studyAway, snapshot.savedAt)
     return { snapshot, blocked: false }

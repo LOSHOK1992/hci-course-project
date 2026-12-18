@@ -16,12 +16,13 @@ import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, dailySummary } from '../../domain/selectors'
 import { campusTime, dayKey, localInput, timeOf, timerText } from '../../domain/time'
 import { overlappingSleep, validSleepPoint } from '../../domain/rules/rest'
-import type { SleepRecord } from '../../domain/model'
+import { relaxAnswers, type SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
 import { RestSound } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
 import { BeforeFeeling } from '../../ui/Feedback'
 import { DeleteRecord, useRecordReturn } from '../../ui/RecordActions'
+import { SoundEntry } from './SoundPlayer'
 import { MorningCard } from '../../ui/Morning'
 import { RestScene } from '../../ui/RestScene'
 import styles from '../../ui/RestScene.module.css'
@@ -228,6 +229,43 @@ function CloseSchedule() {
     </details>
   )
 }
+function RelaxHistory() {
+  const { state, send } = useApp()
+  if (!state.relaxations.length) return null
+  return (
+    <details className={styles.card}>
+      <summary>睡前放松感受 · {state.relaxations.length} 次</summary>
+      <p>可在醒来后补填。这里只记录放松体验，实际睡眠另行填写。</p>
+      {state.relaxations.map((r) => (
+        <div key={r.id}>
+          <p>
+            {dayKey(r.createdAt)} {timeOf(r.createdAt)} · {r.routine} · {r.answer ?? '未填写'}
+          </p>
+          <div className="row" role="group" aria-label="放松后的感受">
+            {relaxAnswers.map((a) => (
+              <button
+                className={r.answer === a ? styles.primary : 'secondary'}
+                key={a}
+                aria-pressed={r.answer === a}
+                onClick={() => send({ type: 'relaxFeedback', id: r.id, answer: a })}
+              >
+                {a}
+              </button>
+            ))}
+            {r.answer && (
+              <button
+                className="secondary"
+                onClick={() => send({ type: 'relaxFeedback', id: r.id })}
+              >
+                清除感受
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+    </details>
+  )
+}
 export function Rest() {
   const { state } = useApp()
   const now = useNow()
@@ -269,8 +307,10 @@ export function Rest() {
           <ChevronRight size={18} />
         </Link>
       )}
+      <SoundEntry />
       <CloseSchedule />
       <MorningCard date={dayKey(now)} />
+      <RelaxHistory />
       <SleepWeek now={now} />
       {(naps.length > 0 || state.sleep.length > 0) && (
         <section className={styles.card}>
@@ -334,6 +374,7 @@ export function WindDown() {
       ) : quiet ? (
         <div className={styles.card}>
           {last.note && !last.archived && <p className={styles.note}>明天继续 · {last.note}</p>}
+          {origin?.relaxed && <p role="status">放松已完成，可在休息页补填感受。</p>}
           <p>醒来后，别忘了记录实际睡眠时间。</p>
           <Link className={styles.primary} to="/sleep">
             记录睡眠
@@ -351,7 +392,11 @@ export function WindDown() {
               note: String(data.get('note')),
               quietUntil: nextTime(services.clock.now(), time),
             })
-            navigate('/today')
+            navigate(
+              (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'relax'
+                ? '/rest/relax'
+                : '/today',
+            )
           }}
         >
           <div className={styles.fields}>
@@ -390,9 +435,20 @@ export function WindDown() {
               <MoonStar size={18} />
               结束今天
             </button>
+            <button value="relax" className="secondary">
+              收尾并放松
+            </button>
           </div>
         </form>
       )}
+      {quiet && !currentActivity(state) && !study && (
+        <Link className={styles.breathe} to="/rest/relax">
+          <span>安静放松</span>
+          <small>简短引导、呼吸或环境音</small>
+          <ChevronRight size={18} />
+        </Link>
+      )}
+      {quiet && <SoundEntry />}
       {quiet && !currentActivity(state) && (
         <Link className={styles.breathe} to="/rest/breathe" state={{ windDown: true }}>
           呼吸引导 · 静音放松

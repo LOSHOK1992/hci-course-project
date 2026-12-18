@@ -19,7 +19,7 @@ const cues = ['图形', '文字', '声音'] as const
 type Cue = (typeof cues)[number]
 type Segment = { start: number; end: number }
 type Round = { start: number; trial: boolean; paused?: number; completed: Segment[] }
-export function Breathing() {
+export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => void } = {}) {
   const { state, services, place, send } = useApp()
   const now = useNow()
   const navigate = useNavigate()
@@ -29,11 +29,12 @@ export function Breathing() {
   const fromStudy = study && origin?.studyId === study.id
   const back = fromStudy ? '/study/' + study.id : origin?.windDown ? '/wind-down' : '/rest'
   const running = state.runtime.activeRef?.kind === 'study'
-  const quiet = prefersQuiet(state, place) || (state.windDowns[0]?.quietUntil ?? 0) > now
+  const quiet =
+    !!onReturn || prefersQuiet(state, place) || (state.windDowns[0]?.quietUntil ?? 0) > now
   const reduced =
     state.preferences.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [pace, setPace] = useState(1)
-  const [cue, setCue] = useState<Cue>(() => (reduced ? '文字' : '图形'))
+  const [cue, setCue] = useState<Cue>(() => (reduced || onReturn ? '文字' : '图形'))
   const [round, setRound] = useState<Round>()
   const { inhale, exhale } = rhythms[pace]!
   const duration = inhale + exhale
@@ -177,8 +178,14 @@ export function Breathing() {
                   停止练习
                 </button>
               )}
-              {!(study && done && !round?.trial) && (
-                <Link to={back}>{done && !round?.trial ? '完成并返回' : '退出引导'}</Link>
+              {onReturn ? (
+                <button className="secondary" onClick={() => onReturn(done && !round?.trial)}>
+                  {done && !round?.trial ? '完成并返回' : '退出引导'}
+                </button>
+              ) : (
+                !(study && done && !round?.trial) && (
+                  <Link to={back}>{done && !round?.trial ? '完成并返回' : '退出引导'}</Link>
+                )
               )}
             </div>
             {study && !round && (
@@ -240,10 +247,17 @@ export function Breathing() {
           </section>
         </>
       )}
-      <Link to={back}>
-        <ArrowLeft size={16} />{' '}
-        {fromStudy ? '返回学习' : back === '/rest' ? '返回休息' : '返回睡前收尾'}
-      </Link>
+      {onReturn ? (
+        <button className="secondary" onClick={() => onReturn(done && !round?.trial)}>
+          <ArrowLeft size={16} />
+          返回放松流程
+        </button>
+      ) : (
+        <Link to={back}>
+          <ArrowLeft size={16} />{' '}
+          {fromStudy ? '返回学习' : back === '/rest' ? '返回休息' : '返回睡前收尾'}
+        </Link>
+      )}
     </div>
   )
 }

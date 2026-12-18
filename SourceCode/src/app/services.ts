@@ -1,3 +1,4 @@
+import { Soundscape } from '../adapters/soundscape'
 import { ManualContext, ManualCounter, systemClock } from '../adapters/defaults'
 import { shantuan } from '../adapters/shantuan'
 import { localSnapshot } from '../adapters/storage'
@@ -10,6 +11,7 @@ export function createServices(): Services {
     avatar: shantuan,
     context: new ManualContext(() => null),
     counter: () => new ManualCounter(),
+    sound: () => new Soundscape(),
     newId: () =>
       Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>
         n.toString(16).padStart(8, '0'),

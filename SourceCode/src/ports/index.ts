@@ -1,4 +1,4 @@
-import type { Place, Snapshot } from '../domain/model'
+import type { Place, Snapshot, SoundPlan } from '../domain/model'
 export type { Place }
 export interface Clock {
   now(): number
@@ -42,7 +42,18 @@ export interface CounterPort {
   start(activityId: string, emit: (event: CounterEvent) => void, signal: AbortSignal): Promise<void>
   stop(): void
 }
+export interface SoundPort {
+  play(
+    plan: SoundPlan,
+    now: () => number,
+    change: (status: 'playing' | 'blocked' | 'ended') => void,
+  ): Promise<void>
+  tune(plan: SoundPlan, now: number): void
+  stop(): void
+  dispose(): void
+}
 export interface Services {
+  sound: () => SoundPort
   clock: Clock
   store: SnapshotStore
   avatar: AvatarPort

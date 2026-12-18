@@ -74,6 +74,23 @@ const activity = entity.extend({
   countCorrected: z.boolean().optional(),
   corrected: z.boolean(),
 })
+export const scenes = ['雨声', '风声', '白噪音'] as const
+export const soundPlan = z.object({
+  scene: z.enum(scenes),
+  volume: z.number().int().min(0).max(100),
+  muted: z.boolean(),
+  fade: z.union([z.literal(0), z.literal(10), z.literal(30)]),
+  until: instant,
+  preview: z.boolean(),
+})
+export type SoundPlan = z.infer<typeof soundPlan>
+export const routines = ['简短引导', '呼吸练习', '环境音'] as const
+export const relaxAnswers = ['放松些了', '没变化', '仍然紧张', '不确定'] as const
+const relaxation = entity.extend({
+  routine: z.enum(routines),
+  answer: z.enum(relaxAnswers).optional(),
+})
+export type Relaxation = z.infer<typeof relaxation>
 const windDown = entity.extend({
   studyId: id.optional(),
   note: z.string(),
@@ -131,6 +148,8 @@ export const snapshotSchema = z
     breaks: z.array(interval),
     activities: z.array(activity),
     routes: z.array(campusRoute.extend({ id, checkedOn: z.iso.date() })).default([]),
+    sound: soundPlan.optional(),
+    relaxations: z.array(relaxation).default([]),
     windDowns: z.array(windDown),
     sleep: z.array(sleep),
     mornings: z.array(morning).default([]),
@@ -207,6 +226,7 @@ export function initialState(): Snapshot {
     breaks: [],
     activities: [],
     routes: [],
+    relaxations: [],
     windDowns: [],
     sleep: [],
     mornings: [],

@@ -49,6 +49,9 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'resumeActivity':
       moveRule(draft, c, stamp)
       break
+    case 'setSound':
+    case 'finishRelax':
+    case 'relaxFeedback':
     case 'morning':
     case 'undoClose':
     case 'saveDraft':
