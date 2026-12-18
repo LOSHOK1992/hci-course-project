@@ -46,7 +46,7 @@ test.beforeEach(async ({ page: p }) => {
   await p.goto('/#/move')
 })
 test('M04 示范免授权，试做中出框重新开始，正式运动从零计数', async ({ page: p }) => {
-  await p.getByText('抬手触达', { exact: true }).click()
+  await p.goto('/#/move/reach')
   await click(p, '先试一次')
   await click(p, '慢放')
   await click(p, '静态分步')
@@ -75,7 +75,7 @@ test('M04 示范免授权，试做中出框重新开始，正式运动从零计�
   await expect(p.getByLabel('动作次数')).toHaveValue('0')
 })
 test('M05 左右交替点亮四片叶子，自动关闭，保存感受并重开', async ({ page: p }) => {
-  await p.getByText('体感挑战', { exact: true }).click()
+  await p.goto('/#/move/reach?mode=challenge')
   await click(p, '4 次')
   await start(p)
   for (let i = 0; i < 4; i++) {
@@ -107,7 +107,7 @@ test('M05 左右交替点亮四片叶子，自动关闭，保存感受并重开'
   })
 })
 test('M05 减速、暂停、切普通计时和提前结束共用一条活动', async ({ page: p }) => {
-  await p.getByText('体感挑战', { exact: true }).click()
+  await p.goto('/#/move/reach?mode=challenge')
   await click(p, '10 次')
   await start(p)
   await click(p, '降低节奏 · 休息 3 秒')

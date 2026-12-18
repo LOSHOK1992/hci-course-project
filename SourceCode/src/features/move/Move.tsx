@@ -1,9 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
-  Hand,
-  Leaf,
   MapPinned,
   Check,
   ChevronRight,
@@ -34,51 +32,92 @@ import { WeeklyGoal } from './WeeklyGoal'
 import explore from './Explore.module.css'
 import { Lake } from './Lake'
 import styles from './Move.module.css'
-import { SportIcon } from './SportIcon'
 import { BeforeFeeling, SwitchNote } from '../../ui/Feedback'
 
-const kinds = ['walk', 'run', 'ball', 'other'] as const
-export type Sport = (typeof kinds)[number]
-function idea(name: string, space: '座位' | '一臂' | '开阔场地', silent = true) {
-  return { name, space, silent, posture: space === '座位' ? '坐姿' : '站姿' }
+export type Sport = 'walk' | 'run' | 'ball' | 'other'
+type ExerciseId = 'walk' | 'run' | 'squat' | 'jumping-jack'
+type ExerciseKind = 'walk' | 'run' | 'other'
+type Idea = {
+  name: string
+  space: '座位' | '一臂' | '开阔场地'
+  silent: boolean
+  posture: string
+  recognition: string
 }
+function idea(
+  name: string,
+  space: Idea['space'],
+  silent = true,
+  recognition = '陀螺仪与加速度计估算步数，不读取定位',
+): Idea {
+  return { name, space, silent, recognition, posture: space === '座位' ? '坐姿' : '站姿' }
+}
+const exercises: { id: ExerciseId; label: string; kind: ExerciseKind; method: string }[] = [
+  { id: 'walk', label: '步行', kind: 'walk', method: '陀螺仪识步' },
+  { id: 'run', label: '跑步', kind: 'run', method: '陀螺仪识步' },
+  { id: 'squat', label: '深蹲', kind: 'other', method: '视频识别次数' },
+  { id: 'jumping-jack', label: '开合跳', kind: 'other', method: '视频识别次数' },
+]
 const ideas = {
   walk: ['顺路走一段', '去接杯水再回来', '沿林荫道走一走', '去紫霞湖边散散步'].map((name) =>
     idea(name, '开阔场地'),
   ),
-  run: ['去操场慢跑', '绕跑道轻松跑一段'].map((name) => idea(name, '开阔场地', false)),
-  ball: ['约同学打会儿球', '找块空场地练练运球'].map((name) => idea(name, '开阔场地', false)),
-  other: [
-    idea('在桌旁舒展一下', '一臂'),
-    idea('坐着活动一下手腕', '座位'),
-    idea('站起来伸个懒腰', '一臂'),
-    idea('坐着轻轻转动脚踝', '座位'),
-    idea('原地踏步', '一臂', false),
+  run: ['去操场慢跑', '绕跑道轻松跑一段'].map((name) =>
+    idea(name, '开阔场地', false),
+  ),
+  squat: [idea('深蹲', '一臂', true, '摄像头识别深蹲次数')],
+  'jumping-jack': [
+    idea('开合跳', '一臂', false, '摄像头识别开合跳次数'),
   ],
+}
+
+function exerciseForKind(kind: string | undefined): ExerciseId {
+  if (kind === 'run') return 'run'
+  if (kind === 'other' || kind === 'ball') return 'squat'
+  return 'walk'
 }
 
 function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const { place, state } = useApp()
   const launch = useLaunch()
-  const [picked, setPicked] = useState<Sport>()
+  const [picked, setPicked] = useState<ExerciseId>()
   const location = useLocation()
   const [before, setBefore] = useState<string | undefined>(location.state?.before)
+  const requestedExercise = new URLSearchParams(location.search).get('exercise')
+  const presetExercise: ExerciseId | undefined =
+    requestedExercise === 'walk' ||
+    requestedExercise === 'run' ||
+    requestedExercise === 'squat' ||
+    requestedExercise === 'jumping-jack'
+      ? requestedExercise
+      : undefined
+  useEffect(() => {
+    setPicked(presetExercise)
+  }, [location.search, presetExercise])
   const next = pendingSwitch(state, place, useNow())
   const [index, setIndex] = useState(0)
   const suggested = location.state?.place === place ? location.state : undefined
   const [minutes, setMinutes] = useState(String(suggested?.minutes ?? 5))
   const [custom, setCustom] = useState(![3, 5, 10].includes(Number(minutes)))
-  const kind: Sport =
+  const exerciseId =
     picked ??
-    suggested?.suggestedKind ??
-    (next && next.kind !== 'break' ? next.kind : quiet ? 'other' : 'walk')
+    presetExercise ??
+    (suggested
+      ? exerciseForKind(suggested.suggestedKind)
+      : next && next.kind !== 'break'
+        ? exerciseForKind(next.kind)
+        : quiet
+          ? 'squat'
+          : 'walk')
+  const exercise = exercises.find((item) => item.id === exerciseId)!
+  const kind = exercise.kind
   const indoor = place && place !== 'outdoor'
   const [silent, setSilent] = useState<boolean>()
   const [posture, setPosture] = useState('')
   const [space, setSpace] = useState('')
   const [customName, setName] = useState('')
   const quietOnly = silent ?? quiet
-  const matches = (kind === 'walk' && indoor ? ideas.walk.slice(0, 2) : ideas[kind]).filter(
+  const matches = ideas[exerciseId].filter(
     (v) =>
       (!quietOnly || v.silent) &&
       (!posture || posture === v.posture) &&
@@ -87,13 +126,11 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const canWalk = (!posture || posture === '站姿') && (!space || space === '开阔场地')
   const choice = matches.length ? matches[index % matches.length] : undefined
   const tip =
-    kind === 'walk' && indoor
+    exerciseId === 'walk' && indoor
       ? '轻声走到室外再开始。'
-      : kind === 'run'
+      : exerciseId === 'run'
         ? '到室外跑道再开始计时。'
-        : kind === 'ball'
-          ? '请到球场活动。'
-          : ''
+        : ''
   return (
     <form
       className={styles.card}
@@ -103,26 +140,28 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
           launch(kind, Number(minutes), before, {
             suggestionId: suggested?.suggestionId,
             name: kind === 'other' && customName.trim() ? customName.trim() : choice.name,
+            exercise:
+              exerciseId === 'squat' || exerciseId === 'jumping-jack' ? exerciseId : undefined,
           })
       }}
     >
       {next && !suggested?.override && <SwitchNote place={place} />}
       <div className={styles.fields}>
-        <div className={styles.field} role="group" aria-label="运动类型">
-          <b>运动类型</b>
+        <div className={styles.field} role="group" aria-label="运动方式">
+          <b>运动方式</b>
           <div className={styles.sports}>
-            {kinds.map((k) => (
+            {exercises.map((item) => (
               <button
-                key={k}
+                key={item.id}
                 type="button"
-                aria-pressed={kind === k}
+                aria-pressed={exerciseId === item.id}
                 onClick={() => {
-                  setPicked(k)
+                  setPicked(item.id)
                   setIndex(0)
                 }}
               >
-                <SportIcon kind={k} />
-                {labels[k]}
+                {item.label}
+                <small>{item.method}</small>
               </button>
             ))}
           </div>
@@ -221,7 +260,10 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
             <p>
               {place && placeNames[place] + ' · '}
               {minutes || '待选'} 分钟 · {choice.posture} · {choice.space}
-              {choice.silent ? ' · 安静' : ''}。{tip}
+              {choice.silent ? ' · 安静' : ''}。
+              <br />
+              记录方式：{choice.recognition}
+              {tip && '。' + tip}
             </p>
           </div>
           <button disabled={matches.length === 1} type="button" onClick={() => setIndex(index + 1)}>
@@ -237,7 +279,9 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
               {kind === 'other'
                 ? '选择座位时请用坐姿，一臂空间可选站姿。'
                 : '这类活动需要站姿和开阔场地。'}
-              {quietOnly && (kind === 'run' || kind === 'ball') ? '如需安静，试试自由活动。' : ''}
+              {quietOnly && (kind === 'run' || exerciseId === 'jumping-jack')
+                ? '如需安静，可改选步行或深蹲。'
+                : ''}
             </p>
           </div>
           <button
@@ -450,18 +494,18 @@ export function Move() {
         <>
           {!log && (
             <div className={explore.paths}>
-              <Link to="/move/reach" className={explore.reach}>
-                <Hand size={22} />
+              <Link to="/move?exercise=squat" className={explore.squat}>
+                <Timer size={22} />
                 <span>
-                  <b>抬手触达</b>
-                  <small>示范与跟练</small>
+                  <b>深蹲</b>
+                  <small>视频识别次数</small>
                 </span>
               </Link>
-              <Link to="/move/reach?mode=challenge" className={explore.challenge}>
-                <Leaf size={22} />
+              <Link to="/move?exercise=jumping-jack" className={explore.jumpingJack}>
+                <Play size={22} />
                 <span>
-                  <b>体感挑战</b>
-                  <small>交替点亮水杉叶</small>
+                  <b>开合跳</b>
+                  <small>视频识别次数</small>
                 </span>
               </Link>
               <Link to="/move/routes" state={origin}>

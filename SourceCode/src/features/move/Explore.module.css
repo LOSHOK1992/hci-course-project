@@ -195,11 +195,11 @@
 .paths > * {
   flex: 1;
 }
-.paths a.reach {
-  background: #e2f3e5;
-  color: var(--strong);
+.paths a.squat {
+  background: #fff0da;
+  color: #83451f;
 }
-.paths a.challenge {
+.paths a.jumpingJack {
   background: #f1edfc;
   color: #554384;
 }

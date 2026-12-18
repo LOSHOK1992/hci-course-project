@@ -18,11 +18,11 @@ import { dayKey, dayTitle, timeOf, timerText, elapsed } from '../../domain/time'
 import { labels, placeNames } from '../../ui/common'
 import { restRemaining } from '../../ui/Session'
 import { useLaunch } from '../../ui/useLaunch'
-import { Companion } from '../../ui/Campus'
 import { feelings, SwitchNote } from '../../ui/Feedback'
 import { QuietPreference } from '../../ui/QuietPreference'
 import campus from '../../ui/Campus.module.css'
 import styles from './Today.module.css'
+import { WeatherSummary } from './Weather'
 
 type Prompt = { title: string; message: string; cta: string; to: string }
 function priorityPrompt(state: Snapshot, now: number): Prompt | undefined {
@@ -170,9 +170,7 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
       message:
         place === 'library'
           ? '轻声走到室外，散步 ' + duration + ' 分钟。'
-          : (state.preferences.showAvatar ? '和杉团去水杉林下走 ' : '出去走 ') +
-            duration +
-            ' 分钟吧。',
+          : '去水杉林下走 ' + duration + ' 分钟吧。',
       cta: '去走走',
       to: '/move',
     },
@@ -211,7 +209,7 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
   return (
     <>
       <section className={campus.hero} data-night={night} data-scene="garden" aria-label="当前状态">
-        <div className={campus.copy}>
+        <div className={`${campus.copy} ${styles.homeCopy}`}>
           <span className={campus.chip}>
             {night ? <Moon size={16} /> : <Sun size={16} />}{' '}
             <span className={campus.mobileDate}>{dayTitle(now).replace('星期', ' · 周')} · </span>
@@ -234,7 +232,14 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
           ) : (
             <>
               <h2>{idle && next && !override ? '这次，换个方式吧' : prompt.title}</h2>
-              <p>{prompt.message}</p>
+              {idle ? (
+                <>
+                  <WeatherSummary />
+                  <p className={styles.activitySuggestion}>{prompt.message}</p>
+                </>
+              ) : (
+                <p>{prompt.message}</p>
+              )}
               <div className={styles.actions}>
                 {idle ? (
                   <button className={styles.cta} onClick={accept}>
@@ -260,7 +265,6 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
             </>
           )}
         </div>
-        <Companion />
       </section>
       {idle && !hidden && (
         <section className={styles.suggestions} aria-label="调整建议">

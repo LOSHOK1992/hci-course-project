@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 import config from './playwright.config'
 
-const baseURL = 'http://127.0.0.1:5184/hci-course-project/'
+const baseURL = 'http://127.0.0.1:5184/'
 export default defineConfig({
   ...config,
   testDir: './tests/preview',

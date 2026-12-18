@@ -1,0 +1,147 @@
+.recognition {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+  background: var(--base);
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.heading h2 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.heading p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.count {
+  flex: none;
+  color: var(--main);
+  font-size: 30px;
+  font-variant-numeric: tabular-nums;
+}
+
+.count span {
+  font-size: 14px;
+}
+
+.sensorVisual {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 12px 16px;
+  color: var(--main);
+  background: var(--paper);
+  border-radius: 14px;
+  font-size: 14px;
+}
+
+.viewport {
+  position: relative;
+  display: grid;
+  min-height: 180px;
+  overflow: hidden;
+  place-items: center;
+  background: #20342f;
+  border-radius: 14px;
+}
+
+.viewport video {
+  display: block;
+  width: 100%;
+  max-height: 310px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.viewport > span {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 12px;
+  color: #f5f7ef;
+  text-align: center;
+  font-size: 14px;
+  pointer-events: none;
+}
+
+.viewport[data-active='true'] > span {
+  display: none;
+}
+
+.message,
+.error {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.message {
+  color: var(--main);
+}
+
+.error {
+  color: #a13c2c;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+}
+
+.toggle:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.privacy svg {
+  flex: none;
+  color: var(--main);
+}
+
+@media (max-width: 650px) {
+  .recognition {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .heading h2 {
+    font-size: 16px;
+  }
+
+  .count {
+    font-size: 26px;
+  }
+
+  .viewport {
+    min-height: 150px;
+  }
+}

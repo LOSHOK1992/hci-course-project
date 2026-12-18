@@ -29,6 +29,7 @@ export function ReachReview({
   const total = answer === '' ? null : Number(answer)
   const actual = Number(duration)
   const corrected = count !== undefined && total !== count
+  const detectedBy = activity.countSource === 'sensor' ? '手机传感器识别' : '相机识别'
   return (
     <form
       className={styles.form}
@@ -42,7 +43,8 @@ export function ReachReview({
           count: total,
           source: 'timer',
           corrected: actual !== seconds,
-          countSource: count === undefined ? 'manual' : 'pose',
+          countSource:
+            count === undefined ? 'manual' : activity.countSource === 'sensor' ? 'sensor' : 'pose',
           countCorrected: corrected,
         })
         if (after) send({ type: 'checkIn', activityId: activity.id, phase: 'after', answer: after })
@@ -118,8 +120,8 @@ export function ReachReview({
       </div>
       <p>
         {count !== undefined
-          ? '相机识别 ' + count + ' 次' + (corrected ? ' · 本人修正' : '，请核对后保存。')
-          : '没有可恢复的识别次数，可手动填写或留空。'}
+          ? detectedBy + ' ' + count + ' 次' + (corrected ? ' · 本人修正' : '，请核对后保存。')
+          : '没有可恢复的传感器次数，可手动填写或留空。'}
       </p>
       <button>保存记录</button>
       {plan && (

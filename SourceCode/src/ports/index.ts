@@ -1,4 +1,5 @@
 import type { Place, Snapshot, SoundPlan } from '../domain/model'
+import type { WeatherSnapshot } from '../domain/weather'
 export type { Place }
 export interface Clock {
   now(): number
@@ -47,6 +48,14 @@ export interface PoseCounterPort extends CounterPort {
   begin(practice?: boolean): void
   slow(): void
 }
+export interface ExercisePosePort {
+  start(
+    signal: AbortSignal,
+    onCount: (count: number) => void,
+    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+  ): Promise<void>
+  stop(): void
+}
 export type CameraFailure = 'denied' | 'unavailable'
 export interface PoseCameraPort {
   start(
@@ -67,13 +76,28 @@ export interface SoundPort {
   stop(): void
   dispose(): void
 }
+export type MotionStartResult = 'started' | 'denied' | 'unsupported' | 'insecure' | 'cancelled'
+export interface PhoneMotionPort {
+  start(
+    onCount: (count: number) => void,
+    mode?: 'repetitions' | 'steps',
+  ): Promise<MotionStartResult>
+  stop(): void
+}
+export type { VideoExercise } from '../domain/exerciseRecognition'
 export interface Services {
   sound: () => SoundPort
   clock: Clock
   store: SnapshotStore
   avatar: AvatarPort
   context: ContextPort
+  weather: (signal?: AbortSignal) => Promise<WeatherSnapshot>
+  phoneMotion: () => PhoneMotionPort
   counter: () => CounterPort
+  exerciseCounter: (
+    video: HTMLVideoElement,
+    exercise: import('../domain/exerciseRecognition').VideoExercise,
+  ) => ExercisePosePort
   postureCamera: (video: HTMLVideoElement) => PoseCameraPort
   poseCounter: (
     video: HTMLVideoElement,

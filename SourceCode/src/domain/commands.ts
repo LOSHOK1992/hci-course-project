@@ -62,6 +62,7 @@ export type MoveCommand =
   | {
       type: 'startActivity'
       kind: TimedKind
+      countSource?: Activity['countSource']
       challenge?: Activity['challenge']
       route?: WalkPlan
       suggestionId?: string
@@ -70,6 +71,7 @@ export type MoveCommand =
       before?: string
       fatigue?: FatigueLabel[]
       name?: string
+      exercise?: Activity['exercise']
       deadline?: number
       chime?: boolean
     }

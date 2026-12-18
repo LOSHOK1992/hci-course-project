@@ -1,6 +1,14 @@
-import type { CounterEvent, PoseCounterPort, PoseCameraPort, CameraFailure } from '../ports'
+import type {
+  CounterEvent,
+  ExercisePosePort,
+  PoseCounterPort,
+  PoseCameraPort,
+  CameraFailure,
+  VideoExercise,
+} from '../ports'
 import type { Landmark } from '../domain/posture'
 import { ReachTracker, type Side, type Round } from '../domain/reach'
+import { ExerciseRepTracker } from '../domain/exerciseRecognition'
 import type { openVision } from './vision'
 
 export class PoseCounter implements PoseCounterPort {
@@ -32,6 +40,49 @@ export class PoseCounter implements PoseCounterPort {
       () => emit({ type: 'status', state: 'ready' }),
     )
   }
+  stop() {
+    this.camera.stop()
+  }
+}
+
+export class ExercisePoseCounter implements ExercisePosePort {
+  private tracker: ExerciseRepTracker
+  private camera: PoseCamera
+
+  constructor(
+    private video: HTMLVideoElement,
+    exercise: VideoExercise,
+  ) {
+    this.tracker = new ExerciseRepTracker(exercise)
+    this.camera = new PoseCamera(video, 95)
+  }
+
+  start(
+    signal: AbortSignal,
+    onCount: (count: number) => void,
+    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+  ) {
+    let count = 0
+    return this.camera.start(
+      signal,
+      (points, at) => {
+        const view = this.tracker.update(
+          points,
+          at,
+          this.video.videoWidth && this.video.videoHeight
+            ? this.video.videoWidth / this.video.videoHeight
+            : 4 / 3,
+        )
+        if (view.count !== count) {
+          count = view.count
+          onCount(count)
+        }
+      },
+      (reason) => onStatus(reason === 'denied' ? 'denied' : 'unavailable'),
+      () => onStatus('ready'),
+    )
+  }
+
   stop() {
     this.camera.stop()
   }

@@ -192,8 +192,10 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       ...a,
       kind: c.kind,
       challenge: c.challenge && { ...c.challenge },
+      countSource: c.kind === 'reach' ? c.countSource : undefined,
       route: c.route ? structuredClone(c.route) : undefined,
       name: c.name?.trim().slice(0, 60) || undefined,
+      exercise: c.exercise,
       chime: c.chime,
       deadline: c.deadline,
       place: c.place,
@@ -335,7 +337,8 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       active.countSource =
         c.count === null ? undefined : (c.countSource ?? (c.source === 'pose' ? 'pose' : 'manual'))
       active.durationCorrected = c.corrected
-      if (active.countSource === 'pose') active.countCorrected = !!c.countCorrected
+      if (active.countSource === 'pose' || active.countSource === 'sensor')
+        active.countCorrected = !!c.countCorrected
       active.corrected = c.corrected || !!active.countCorrected
       clearSwitch(s, active.place, now)
       if (b) {

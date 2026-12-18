@@ -22,6 +22,14 @@
   gap: 12px;
   margin-top: 20px;
 }
+.homeCopy.homeCopy {
+  padding-bottom: 0;
+}
+.activitySuggestion {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
 .cta,
 .note button {
   display: inline-flex;

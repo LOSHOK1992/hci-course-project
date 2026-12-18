@@ -5,7 +5,7 @@ import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy } from '../../domain/selectors'
 import { elapsed, timerText } from '../../domain/time'
 import type { ReachView, Side } from '../../domain/reach'
-import type { PoseCounterPort } from '../../ports'
+import type { PhoneMotionPort, PoseCounterPort } from '../../ports'
 import { useLaunch } from '../../ui/useLaunch'
 import { CampusHeader } from '../../ui/Campus'
 import { ReachReview } from './ReachReview'
@@ -62,6 +62,8 @@ export default function Reach() {
   const [before, setBefore] = useState<string>()
   const [view, setView] = useState<ReachView>()
   const [camera, setCamera] = useState(false)
+  const [sensor, setSensor] = useState(false)
+  const [recognition, setRecognition] = useState<'camera' | 'sensor'>('camera')
   const [message, setMessage] = useState('')
   const [count, setCount] = useState(() =>
     activity && reachDraft.current?.id === activity.id ? reachDraft.current.count : 0,
@@ -77,6 +79,7 @@ export default function Reach() {
     : params.get('mode') === 'challenge'
       ? setup
       : undefined
+  const sensorMode = activity ? activity.countSource === 'sensor' : recognition === 'sensor'
   const video = useRef<HTMLVideoElement>(null)
   const viewer = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -84,6 +87,7 @@ export default function Reach() {
       viewer.current?.scrollIntoView({ block: 'start' })
   }, [camera, view?.practicing])
   const session = useRef<Session | null>(null)
+  const motionSession = useRef<PhoneMotionPort | null>(null)
   const running = useRef<string | null>(null)
   // The scene can change in the header while calibration is in progress.
   const currentPlace = useRef(place)
@@ -95,8 +99,12 @@ export default function Reach() {
     session.current = null
     current?.controller.abort()
     current?.counter.stop()
+    const motion = motionSession.current
+    motionSession.current = null
+    motion?.stop()
     setView(undefined)
     setCamera(false)
+    setSensor(false)
   }, [])
   const pause = useCallback(() => {
     stop()
@@ -108,9 +116,9 @@ export default function Reach() {
   useEffect(() => {
     window.scrollTo(0, 0)
     function hide() {
-      if (!session.current && !running.current) return
+      if (!session.current && !motionSession.current && !running.current) return
       pause()
-      setMessage('已暂停并关闭摄像头，返回后可重新开启。')
+      setMessage('已暂停并关闭识别，返回后可重新开启。')
     }
     const visibility = () => {
       if (document.hidden) hide()
@@ -128,7 +136,7 @@ export default function Reach() {
   const active = activity?.status === 'active'
   const seconds = activity ? elapsed(activity.runningSpans, Math.max(now, state.savedAt)) : 0
   const back = study ? '/study/' + study.id : '/today'
-  function start(recognizing = true) {
+  function start(recognizing = true, countSource?: 'pose' | 'sensor') {
     if (activity) {
       send({ type: 'resumeActivity', activityId: activity.id })
       running.current = activity.id
@@ -136,6 +144,7 @@ export default function Reach() {
       const id = send({
         type: 'startActivity',
         kind: 'reach',
+        countSource,
         name: plan ? '体感挑战 · 水杉林' : undefined,
         challenge: plan,
         plannedSec: null,
@@ -147,7 +156,7 @@ export default function Reach() {
     if (recognizing) reachDraft.current = { id: running.current, count }
   }
   function enable() {
-    if (!video.current || session.current || document.hidden) return
+    if (!video.current || session.current || motionSession.current || document.hidden) return
     setMessage('')
     setCamera(true)
     const counter = services.poseCounter(
@@ -198,6 +207,36 @@ export default function Reach() {
         controller.signal,
       )
       .catch(() => fail(false))
+  }
+  async function enableSensor() {
+    if (motionSession.current || document.hidden) return
+    const motion = services.phoneMotion()
+    motionSession.current = motion
+    const offset = count
+    const result = await motion.start((detected) => {
+      const total = offset + detected
+      if (running.current) reachDraft.current = { id: running.current, count: total }
+      setCount(total)
+      if (plan && total >= plan.target) finish()
+    })
+    if (motionSession.current !== motion) return
+    if (result !== 'started') {
+      motionSession.current = null
+      motion.stop()
+      setMessage(
+        result === 'insecure'
+          ? '手机传感器需要在 HTTPS 或本机安全连接中使用。'
+          : result === 'unsupported'
+            ? '当前浏览器不支持手机运动传感器，请改用摄像头或仅计时。'
+            : result === 'denied'
+              ? '未获得手机传感器权限，可以改用摄像头或仅计时。'
+              : '',
+      )
+      return
+    }
+    setSensor(true)
+    setMessage('抬起再放下手机完成一次动作；传感器只估算手机运动，请在结束时核对次数。')
+    start(true, 'sensor')
   }
   function onlyTimer() {
     stop()
@@ -280,7 +319,9 @@ export default function Reach() {
                     ? '核对本次运动'
                     : activity
                       ? active
-                        ? '仅计时中'
+                        ? sensor
+                          ? '手机体感计数中'
+                          : '仅计时中'
                         : '运动已暂停'
                       : plan
                         ? '左右交替，点亮水杉林'
@@ -288,7 +329,19 @@ export default function Reach() {
                           ? '跟着示范试一次'
                           : '抬手接一片叶子'}
                 </h2>
-                <p>{activity ? '摄像头已关闭' : '坐姿或站姿均可，留出一臂空间。'}</p>
+                <p>
+                  {activity
+                    ? active
+                      ? sensor
+                        ? '手机运动传感器计数中'
+                        : '识别已关闭，计时仍可继续'
+                      : sensorMode
+                        ? '手机运动传感器已停止'
+                        : '摄像头已关闭'
+                    : sensorMode
+                      ? '手持手机完成抬起和放下'
+                      : '坐姿或站姿均可，留出一臂空间。'}
+                </p>
               </div>
             )}
           </div>
@@ -296,6 +349,11 @@ export default function Reach() {
             <strong className={styles.prompt} role="status">
               {view?.completed ? '已完成 ' + count + ' 次 · ' : ''}
               {prompt}
+            </strong>
+          )}
+          {sensor && (
+            <strong className={styles.prompt} role="status">
+              手机体感 · 已识别 {count} 次 · 抬起并放下手机完成一组动作
             </strong>
           )}
           {plan && <Leaves plan={plan} count={count} />}
@@ -336,36 +394,77 @@ export default function Reach() {
                     )
                   ) : (
                     <>
-                      <h2>
-                        <Camera size={22} /> {activity ? '继续抬手触达' : '准备取景'}
-                      </h2>
-                      <p>
-                        手机靠稳，正对镜头，让双肩、双肘和双手都入框。跟随提示校准后，每次触达再放下计
-                        1 次。
-                      </p>
-                      <div className={cards.filters} role="group" aria-label="计数侧">
-                        {(['left', 'right'] as const).map((k) => (
-                          <button key={k} aria-pressed={side === k} onClick={() => setSide(k)}>
-                            {k === 'left' ? '左手' : '右手'}
+                      {!activity && !plan && (
+                        <div className={cards.filters} role="group" aria-label="动作识别方式">
+                          <button
+                            aria-pressed={!sensorMode}
+                            onClick={() => {
+                              setRecognition('camera')
+                              setLesson(false)
+                            }}
+                          >
+                            摄像头识别
                           </button>
-                        ))}
-                      </div>
-                      {!activity && (
-                        <button className="secondary" onClick={() => setLesson(!lesson)}>
-                          {lesson ? '返回自由计数' : '先试一次'}
-                        </button>
+                          <button
+                            aria-pressed={sensorMode}
+                            onClick={() => {
+                              setRecognition('sensor')
+                              setLesson(false)
+                            }}
+                          >
+                            手机传感器
+                          </button>
+                        </div>
+                      )}
+                      {sensorMode ? (
+                        <>
+                          <h2>手机体感 · 抬起再放下</h2>
+                          <p>
+                            手持手机像抬手一样上举并放下。手机加速度与角速度会配对估算动作次数，不会识别手臂高度或动作姿势。
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <h2>
+                            <Camera size={22} /> {activity ? '继续抬手触达' : '准备取景'}
+                          </h2>
+                          <p>
+                            手机靠稳，正对镜头，让双肩、双肘和双手都入框。跟随提示校准后，每次触达再放下计
+                            1 次。
+                          </p>
+                          <div className={cards.filters} role="group" aria-label="计数侧">
+                            {(['left', 'right'] as const).map((k) => (
+                              <button key={k} aria-pressed={side === k} onClick={() => setSide(k)}>
+                                {k === 'left' ? '左手' : '右手'}
+                              </button>
+                            ))}
+                          </div>
+                          {!activity && !plan && (
+                            <button className="secondary" onClick={() => setLesson(!lesson)}>
+                              {lesson ? '返回自由计数' : '先试一次'}
+                            </button>
+                          )}
+                        </>
                       )}
                     </>
                   )}
                   {!activity && <BeforeFeeling value={before} onChange={setBefore} />}
                   <small className={styles.privacy}>
                     <ShieldCheck size={19} />
-                    仅在本机识别，不录音、不保存画面。切后台或离开会关闭相机，刷新会清除未确认次数。
+                    {sensorMode
+                      ? '仅在本机读取手机运动信号，不读取定位、摄像头或音视频。切后台会暂停，刷新会清除未确认次数。'
+                      : '仅在本机识别，不录音、不保存画面。切后台或离开会关闭相机，刷新会清除未确认次数。'}
                   </small>
-                  <button onClick={enable}>
-                    <Camera size={19} />
-                    {lesson && !activity ? '开启体感跟练' : '开启体感'}
-                  </button>
+                  {sensorMode ? (
+                    <button onClick={() => void enableSensor()}>
+                      {activity ? '继续手机体感' : '开启手机体感计数'}
+                    </button>
+                  ) : (
+                    <button onClick={enable}>
+                      <Camera size={19} />
+                      {lesson && !activity ? '开启体感跟练' : '开启体感'}
+                    </button>
+                  )}
                 </>
               )}
               {camera && (

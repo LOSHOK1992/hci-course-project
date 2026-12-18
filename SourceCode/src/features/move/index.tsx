@@ -12,6 +12,11 @@ import { RestScene } from '../../ui/RestScene'
 import restStyles from '../../ui/RestScene.module.css'
 import { restRemaining, enableChime } from '../../ui/Session'
 import { BreakTimer } from '../../ui/BreakTimer'
+import {
+  ExerciseRecognition,
+  recognitionMode,
+  type RecognitionSource,
+} from './ExerciseRecognition'
 
 export { Move } from './Move'
 
@@ -76,6 +81,26 @@ function CountField({ activityId }: { activityId: string }) {
   )
 }
 
+function RecognitionCount({
+  count,
+  source,
+}: {
+  count?: number
+  source?: RecognitionSource
+}) {
+  if (count === undefined || !source)
+    return <p>未开启动作识别，本次只记录运动时长，不生成动作次数。</p>
+  return (
+    <div>
+      <p>
+        自动识别次数：<b>{count}</b>
+      </p>
+      <input type="hidden" name="count" value={count} />
+      <input type="hidden" name="countSource" value={source} />
+    </div>
+  )
+}
+
 export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const { id } = useParams()
   const { state, send, restoredId, services } = useApp()
@@ -84,6 +109,12 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
   const now = useNow()
   const activity = currentActivity(state)
   const study = currentStudy(state)
+  const [recognizedCount, setRecognizedCount] = useState<number>()
+  const [recognizedSource, setRecognizedSource] = useState<RecognitionSource>()
+  useEffect(() => {
+    setRecognizedCount(undefined)
+    setRecognizedSource(undefined)
+  }, [id])
   const [settle, setSettle] = useState(() =>
     Boolean(activity?.deadline && activity.status === 'paused'),
   )
@@ -113,6 +144,7 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
     return <Missing to={mode === 'nap' ? '/rest' : '/today'} />
   const nap = mode === 'nap'
   const moving = isMove(activity)
+  const trackingMode = moving ? recognitionMode(activity) : undefined
   const seconds = elapsed(activity.runningSpans, now)
   const remaining = restRemaining(activity, now)
   const breakDone = mode === 'break' && remaining <= 0
@@ -181,16 +213,22 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
       onSubmit={(e) => {
         e.preventDefault()
         const data = new FormData(e.currentTarget)
-        const count = data.get('count')
+        const rawCount = data.get('count')
+        const hasCount = typeof rawCount === 'string' && rawCount !== ''
+        const countSource = data.get('countSource')
         const actual = Number(data.get('seconds'))
         send({
           type: 'confirmActivity',
           activityId: id,
           seconds: actual,
-          count: count ? Number(count) : null,
+          count: hasCount ? Number(rawCount) : null,
           corrected: actual !== seconds,
           source: 'timer',
-          countSource: count ? (data.get('countSource') === 'pose' ? 'pose' : 'manual') : undefined,
+          countSource:
+            hasCount &&
+            (countSource === 'pose' || countSource === 'sensor' || countSource === 'manual')
+              ? countSource
+              : undefined,
         })
         navigate(back, { replace: true, state: { feedbackId: id } })
       }}
@@ -212,7 +250,12 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
             }
           />
         </label>
-        {moving && <CountField activityId={id} />}
+        {moving &&
+          (trackingMode ? (
+            <RecognitionCount count={recognizedCount} source={recognizedSource} />
+          ) : (
+            <CountField activityId={id} />
+          ))}
       </div>
       <div className={buttons}>
         <button>保存记录</button>
@@ -281,6 +324,18 @@ export function ActivityPage({ mode }: { mode: 'move' | 'nap' | 'break' }) {
           </section>
         ) : (
           activity.name && <p className={styles.note}>{activity.name}</p>
+        )}
+        {trackingMode && !review && (
+          <ExerciseRecognition
+            mode={trackingMode}
+            active={active && !settle}
+            count={recognizedCount}
+            onCount={setRecognizedCount}
+            onStart={(source) => {
+              setRecognizedCount(0)
+              setRecognizedSource(source)
+            }}
+          />
         )}
         {review || (
           <section className={styles.card}>

@@ -27,7 +27,11 @@ export function Lake({ now, activity, seconds = 0, heading, children }: LakeProp
           <span className={campus.chip}>
             <Waves size={16} />
             {activity
-              ? labels[activity.kind] + ' · ' + (activity.status === 'active' ? '计时中' : '已暂停')
+              ? (activity.kind === 'other' && activity.name
+                  ? activity.name
+                  : labels[activity.kind]) +
+                ' · ' +
+                (activity.status === 'active' ? '计时中' : '已暂停')
               : '南理工 · 紫霞湖与三迎桥'}
           </span>
           {activity ? (
