@@ -3,10 +3,12 @@ import type {
   ExercisePosePort,
   PoseCounterPort,
   PoseCameraPort,
+  StretchPosePort,
   CameraFailure,
   VideoExercise,
 } from '../ports'
 import type { Landmark } from '../domain/posture'
+import { StretchRepTracker, type StretchStep, type StretchView } from '../domain/stretchRecognition'
 import { ReachTracker, type Side, type Round } from '../domain/reach'
 import { ExerciseRepTracker } from '../domain/exerciseRecognition'
 import type { openVision } from './vision'
@@ -81,6 +83,52 @@ export class ExercisePoseCounter implements ExercisePosePort {
       (reason) => onStatus(reason === 'denied' ? 'denied' : 'unavailable'),
       () => onStatus('ready'),
     )
+  }
+
+  stop() {
+    this.camera.stop()
+  }
+}
+
+export class StretchPoseCounter implements StretchPosePort {
+  private tracker = new StretchRepTracker()
+  private camera: PoseCamera
+  private step: StretchStep = 0
+
+  constructor(video: HTMLVideoElement) {
+    this.camera = new PoseCamera(video, 95)
+  }
+
+  start(
+    signal: AbortSignal,
+    step: StretchStep,
+    onCount: (count: number, step: StretchStep) => void,
+    onFrame: (view: StretchView) => void,
+    onStatus: (state: 'ready' | 'denied' | 'unavailable') => void,
+  ) {
+    this.step = step
+    return this.camera.start(
+      signal,
+      (points, at) => {
+        const view = this.tracker.update(points, at, this.step)
+        onFrame(view)
+        if (view.count !== this.trackerCount) {
+          this.trackerCount = view.count
+          onCount(view.count, this.step)
+        }
+      },
+      (reason) => onStatus(reason === 'denied' ? 'denied' : 'unavailable'),
+      () => onStatus('ready'),
+    )
+  }
+
+  private trackerCount = 0
+
+  setStep(step: StretchStep) {
+    if (step === this.step) return
+    this.step = step
+    this.tracker = new StretchRepTracker()
+    this.trackerCount = 0
   }
 
   stop() {

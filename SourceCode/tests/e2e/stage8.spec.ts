@@ -94,7 +94,7 @@ test('L08 不选原因也能退出呼吸并在短休后回到原任务', async (
   await expect(page.getByText('继续学习', { exact: true })).toBeVisible()
 })
 
-test('L08 → 呼吸 → L07 站姿跟做，暂停、跳步后只保存完整步骤，合并一次间歇', async ({ page }) => {
+test('L08 → 呼吸 → L07 摄像头未授权时可跳过并安全结束', async ({ page }) => {
   const task = await start(page)
   await page.getByText('压力有点大').click()
   await page.getByText('考试', { exact: true }).click()
@@ -106,52 +106,48 @@ test('L08 → 呼吸 → L07 站姿跟做，暂停、跳步后只保存完整步
   await page.getByText('确认记录并返回学习').click()
   await page.getByText('肩颈放松', { exact: true }).click()
   await page.getByText('站着').click()
-  await page.clock.fastForward(30000)
-  await page.getByText('开始跟做').click()
-  await page.clock.fastForward(11000)
-  await page.getByText('暂停跟做').click()
-  await page.clock.fastForward(30000)
-  await expect(page.getByRole('timer')).toContainText('已暂停')
-  await page.getByText('继续跟做').click()
-  await page.getByText('跳过本步').click()
-  await page.getByText('立即停止').click()
   const region = page.getByRole('region', { name: '肩颈放松练习' })
-  await expect(region).toContainText('00:00:10')
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      configurable: true,
+      value: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')),
+    })
+  })
+  await page.getByText('开始摄像头识别').click()
+  await expect(region).toContainText('未获得摄像头权限')
+  await expect(region).toContainText('本步动作 0/3 次')
+  await page.getByText('跳过本步').click()
+  await page.getByText('结束跟做').click()
+  await expect(region).toContainText('00:00:00')
   await expect(region).toContainText('站姿')
-  await page.getByText('保存已完成部分').click()
+  await page.getByText('返回学习').click()
   await expect(page).toHaveURL(task)
-  await page
-    .getByRole('region', { name: '活动感受' })
-    .getByText('舒服些了', { exact: true })
-    .click()
   await page.reload()
   await page.getByText('结束学习').click()
   await expect(page.getByText(/已确认间歇 1 次/)).toBeVisible()
-  await page.getByRole('button', { name: /学习间歇/ }).click()
-  const list = page.getByRole('region', { name: '今日学习间歇' })
-  for (const text of ['呼吸练习', '肩颈放松', '00:00:35', '00:00:10'])
-    await expect(list).toContainText(text)
 })
 
-test('L07 独立跟做可重看、放慢、放弃，完整保存后不计入运动', async ({ page }) => {
+test('L07 摄像头识别失败时可以重试或退出，不产生虚假练习记录', async ({ page }) => {
+  await page.evaluate(() => {
+    Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+      configurable: true,
+      value: () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError')),
+    })
+  })
   await page.getByText('肩颈放松', { exact: true }).click()
-  await page.getByText('向两侧看', { exact: true }).click()
-  await page.getByText('开始跟做').click()
-  await page.clock.fastForward(6000)
-  await page.getByText('重看本步').click()
-  await page.clock.fastForward(45000)
-  await page.getByText('放慢节奏').click()
-  await page.getByText('继续跟做').click()
-  await page.clock.fastForward(46000)
-  await expect(page.getByText('00:00:45')).toBeVisible()
-  await page.getByText('放弃记录').click()
+  const region = page.getByRole('region', { name: '肩颈放松练习' })
+  await page.getByText('开始摄像头识别').click()
+  await expect(region).toContainText('未获得摄像头权限')
+  await page.getByText('重试识别').click()
+  await expect(region).toContainText('未获得摄像头权限')
+  await page.getByText('结束跟做').click()
+  await expect(region).toContainText('00:00:00')
+  await page.getByText('返回学习').click()
   await page.getByText('肩颈放松', { exact: true }).click()
-  await page.getByText('开始跟做').click()
-  await page.clock.fastForward(31000)
-  await page.getByText('保存已完成部分').click()
-  await expect(page.getByRole('button', { name: /运动时长/ })).toContainText('待记录')
-  const rows = await page.evaluate(
-    () => JSON.parse(localStorage.getItem('campus-health.snapshot')!).activities,
+  await expect(page.getByText('开始摄像头识别')).toBeVisible()
+  const stretches = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('campus-health.snapshot') ?? '{"activities":[]}').activities,
   )
-  expect(rows).toMatchObject([{ kind: 'stretch', actualSec: 30 }])
+  expect(stretches).not.toContainEqual(expect.objectContaining({ kind: 'stretch' }))
 })
