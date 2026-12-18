@@ -17,7 +17,7 @@ async function tracked(page: Page) {
     }),
   )
   await page.goto('/#/move')
-  await page.getByText('抬手触达', { exact: true }).click()
+  await page.goto('/#/move/reach')
   await expect(html(page)).not.toHaveAttribute('data-calls')
   await calibrate(page)
 }
@@ -141,4 +141,40 @@ test('M03 模型不可用时停止全部轨道并允许重试或计时', async (
   await expect(html(p)).toHaveAttribute('data-stopped', '1')
   await expect(button(p, '开启体感')).toBeEnabled()
   await expect(button(p, '仅计时')).toBeEnabled()
+})
+
+test('旧版抬手触达可用手机运动传感器估算次数并记录识别来源', async ({ page: p }) => {
+  await p.addInitScript(() => {
+    Object.defineProperty(window, 'DeviceMotionEvent', {
+      configurable: true,
+      value: class FakeDeviceMotionEvent extends Event {},
+    })
+  })
+  await p.goto('/#/move/reach')
+  await click(p, '手机传感器')
+  await click(p, '开启手机体感计数')
+
+  const emitMotion = (beta: number) =>
+    p.evaluate((rotation) => {
+      const event = new Event('devicemotion')
+      Object.defineProperties(event, {
+        rotationRate: { value: { alpha: 0, beta: rotation, gamma: 0 } },
+        acceleration: { value: { x: 0, y: 0, z: 0 } },
+      })
+      window.dispatchEvent(event)
+    }, beta)
+  await emitMotion(50)
+  await emitMotion(0)
+  await p.waitForTimeout(350)
+  await emitMotion(50)
+  await expect(p.getByRole('region', { name: '体感取景' })).toContainText('1 次')
+  await click(p, '结束运动')
+  await expect(p.getByText('手机传感器识别 1 次')).toBeVisible()
+  await click(p, '保存记录')
+  await p.getByRole('navigation').getByText('运动', { exact: true }).click()
+  await p.getByText('运动回顾', { exact: true }).click()
+  await click(p, '体感 · 抬手触达')
+  await expect(p.getByRole('region', { name: '当日运动明细' })).toContainText(
+    '手机运动传感器识别后确认',
+  )
 })

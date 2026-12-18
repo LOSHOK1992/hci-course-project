@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApp } from '../app/state'
 import { enableChime } from './Session'
 import { currentActivity, isMove, prefersQuiet } from '../domain/selectors'
-import type { TimedKind, FatigueLabel, WalkPlan } from '../domain/model'
+import type { Activity, TimedKind, FatigueLabel, WalkPlan } from '../domain/model'
 
 // Shared start action for study, movement and nap entry points.
 export function useLaunch() {
@@ -16,6 +16,7 @@ export function useLaunch() {
       route?: WalkPlan
       suggestionId?: string
       name?: string
+      exercise?: Activity['exercise']
       deadline?: number
       fatigue?: FatigueLabel[]
     },

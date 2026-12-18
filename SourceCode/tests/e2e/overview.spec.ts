@@ -95,7 +95,7 @@ test('建议依据可改，时间带到计时，换一个和不方便不会写�
   await panel.getByLabel('可用时间（分钟）').fill('2')
   await expect(panel.getByRole('alert')).toHaveCount(0)
   await panel.getByLabel('今日感受').selectOption('眼睛累')
-  await expect(hero).toContainText('歇 2 分钟')
+  await expect(hero.getByRole('heading', { name: '让眼睛休息一会儿' })).toBeVisible()
   await expect(panel).toContainText('图书馆 · 可用 2 分钟 · 眼睛累')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await panel.getByText('这里不方便').click()
@@ -104,7 +104,7 @@ test('建议依据可改，时间带到计时，换一个和不方便不会写�
   await expect(hero).toContainText('去运动')
   await expect(panel.getByLabel('图书馆优先安静活动')).not.toBeChecked()
   await hero.getByText('去运动').click()
-  await expect(page.getByRole('button', { name: '自由活动' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: '深蹲' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )

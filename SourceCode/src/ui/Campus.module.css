@@ -308,6 +308,9 @@
     padding-bottom: 100px;
     pointer-events: none;
   }
+  .copy :is(a, button) {
+    pointer-events: auto;
+  }
   .copy :where(h2) {
     font-size: 25px;
     margin: 10px 0 4px;

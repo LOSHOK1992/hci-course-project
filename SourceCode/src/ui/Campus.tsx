@@ -20,7 +20,7 @@ export function CampusHeader({ now, title }: { now: number; title: string }) {
       </h1>
       <div className={styles.tools}>
         <span className={styles.date}>{dayTitle(now)}</span>
-        {!state.preferences.showAvatar && (
+        {title !== '今天' && !state.preferences.showAvatar && (
           <button
             className={styles.show}
             aria-label="显示杉团"

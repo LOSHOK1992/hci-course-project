@@ -21,7 +21,11 @@ export function activitySource(a: Activity) {
       : ' / 次数 · ' +
         a.count +
         ' 次 · ' +
-        ((a.countSource ?? a.source) === 'pose' ? '摄像头识别后确认' : '本人填写') +
+        ((a.countSource ?? a.source) === 'pose'
+          ? '摄像头识别后确认'
+          : a.countSource === 'sensor'
+            ? '手机运动传感器识别后确认'
+            : '本人填写') +
         (a.countCorrected ? ' · 本人修正' : '')
   const round = a.challenge
     ? ' · 挑战目标 ' + a.challenge.target + ' 次 · 间隔 ' + a.challenge.pauseSec + ' 秒'
