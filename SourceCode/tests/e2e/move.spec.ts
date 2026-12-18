@@ -59,9 +59,14 @@ test('步行可用手机陀螺仪与加速度信号自动计步并保存识别�
   await page.addInitScript(() => {
     Object.defineProperty(window, 'DeviceMotionEvent', {
       configurable: true,
-      value: class FakeDeviceMotionEvent extends Event {},
+      value: class FakeDeviceMotionEvent extends Event {
+        static requestPermission(): Promise<'granted'> {
+          return Promise.resolve('granted')
+        }
+      },
     })
   })
+  await page.reload()
   await page.goto('/#/move?exercise=walk')
   await page.getByRole('button', { name: '开始运动' }).click()
   await page.getByRole('button', { name: '开启陀螺仪步数识别' }).click()

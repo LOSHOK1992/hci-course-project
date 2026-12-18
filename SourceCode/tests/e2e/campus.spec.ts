@@ -12,7 +12,7 @@ test('学习、活动、暂停恢复和本机记录', async ({ page }) => {
   await page.getByText('开始运动').click()
   await page.getByText('结束运动').click()
   await page.getByLabel('实际时长').fill('360')
-  await page.getByLabel('动作次数').fill('3')
+  await expect(page.getByText('未开启动作识别，本次只记录运动时长，不生成动作次数。')).toBeVisible()
   await page.getByText('保存记录').click()
   await page.getByText('继续学习').click()
   await page.reload()

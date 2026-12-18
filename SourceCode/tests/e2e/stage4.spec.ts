@@ -40,8 +40,14 @@ test('活动无匹配时显式放宽，保存后更正名称与次数', async ({
   await page.getByText('开始运动').click()
   await expect(page.getByText('手腕放松 · 计时中')).toBeVisible()
   await page.getByText('结束运动').click()
-  await page.getByLabel('动作次数').fill('3')
+  await expect(
+    page.getByText('未开启动作识别，本次只记录运动时长，不生成动作次数。'),
+  ).toBeVisible()
+  await expect(page.getByLabel('动作次数')).toHaveCount(0)
   await page.getByText('保存记录').click()
+  await page.getByRole('link', { name: /手腕放松/ }).click()
+  await page.getByLabel('动作次数').fill('3')
+  await page.getByText('保存更正').click()
   await page.getByRole('link', { name: /手腕放松/ }).click()
   await expect(page.getByLabel('动作次数')).toHaveValue('3')
   await page.getByLabel('活动名称').fill('桌旁放松')

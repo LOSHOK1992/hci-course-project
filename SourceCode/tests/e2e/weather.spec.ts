@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-17T14:00:00+08:00') })
+})
+
 test('首页显示校园当前天气和穿衣建议，并允许手动刷新', async ({ page }) => {
   let requests = 0
   await page.route('https://api.open-meteo.com/**', async (route) => {

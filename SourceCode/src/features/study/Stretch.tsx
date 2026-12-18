@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Check, Pause, Play, RotateCcw, SkipForward, Square } from 'lucide-react'
+import { ArrowLeft, Camera, Check, Pause, Play, SkipForward, Square } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy } from '../../domain/selectors'
+import type { StretchStep, StretchTrackedPoint } from '../../domain/stretchRecognition'
 import { elapsedMs, timerText } from '../../domain/time'
+import type { StretchPosePort } from '../../ports'
 import { CampusHeader } from '../../ui/Campus'
 import { Ongoing } from '../../ui/common'
 import { BeforeFeeling } from '../../ui/Feedback'
@@ -12,9 +14,9 @@ import study from './Study.module.css'
 import styles from './Stretch.module.css'
 
 const steps = [
-  { name: '放松双肩', tip: '双臂自然放松，让肩膀轻轻落下。' },
-  { name: '向后展肩', tip: '双手放松，双肩小幅向后展开，再放松。' },
-  { name: '向两侧看', tip: '保持肩膀放松，缓慢看看左边，再看看右边，回到中间。' },
+  { name: '耸肩再放松', tip: '双肩轻轻耸起，再缓缓放松落下。' },
+  { name: '展开双臂', tip: '双臂向两侧打开到肩高，再缓缓放下。' },
+  { name: '左右转头', tip: '缓慢向左看，再向右看，最后回到正中。' },
 ]
 type Slice = { start: number; end: number }
 type Round = {
@@ -22,34 +24,20 @@ type Round = {
   started: number | null
   done: Slice[]
   current: Slice[]
-  slow: boolean
+  reps: number
 }
-const initial: Round = { index: 0, started: null, done: [], current: [], slow: false }
-const stepMs = (r: Round) => (r.slow ? 15000 : 10000)
-const spent = (r: Round, time: number) =>
-  elapsedMs(r.current, time) + (r.started === null ? 0 : Math.max(0, time - r.started))
-// Advance on timestamps instead of counting renders. Pauses split the current step into slices.
-function advance(r: Round, time: number) {
-  while (r.started !== null && r.index < steps.length && spent(r, time) >= stepMs(r)) {
-    const end = r.started + stepMs(r) - elapsedMs(r.current, time)
-    r = {
-      ...r,
-      index: r.index + 1,
-      done: [...r.done, ...r.current, { start: r.started, end }],
-      current: [],
-      started: r.index + 1 === steps.length ? null : end,
-    }
-  }
-  return r
+const repsPerStep = 3
+const initial: Round = { index: 0, started: null, done: [], current: [], reps: 0 }
+function asStretchStep(index: number | undefined): StretchStep | undefined {
+  if (index === undefined || index < 0 || index >= steps.length) return
+  return index as StretchStep
 }
 function pause(r: Round, time: number) {
-  const next = advance(r, time)
-  if (next.started === null) return next
+  if (r.started === null) return r
   return {
-    ...next,
+    ...r,
     started: null,
-    current:
-      time > next.started ? [...next.current, { start: next.started, end: time }] : next.current,
+    current: time > r.started ? [...r.current, { start: r.started, end: time }] : r.current,
   }
 }
 
@@ -161,14 +149,37 @@ export function Stretch() {
   const [preview, setPreview] = useState(0)
   const [before, setBefore] = useState<string>()
   const [round, setRound] = useState<Round>()
+  const [cameraStatus, setCameraStatus] = useState<'idle' | 'starting' | 'running' | 'error'>(
+    'idle',
+  )
+  const [message, setMessage] = useState('')
+  const [tracked, setTracked] = useState<StretchTrackedPoint[]>([])
+  const [trackingValid, setTrackingValid] = useState(false)
+  const video = useRef<HTMLVideoElement>(null)
+  const recognition = useRef<{ counter: StretchPosePort; controller: AbortController } | null>(null)
   const clock = services.clock
-  const live = round && advance(round, now)
+  const live = round
+  const activeStep = asStretchStep(round?.index)
   const done = !!live && live.index === steps.length
   const index = live && !done ? live.index : preview
-  const running = !!live && live.started !== null
+  const running = !!live && cameraStatus === 'running' && live.started !== null
   const posture = seated ? '坐姿' : '站姿'
   const back = session ? '/study/' + session.id : '/study'
   const seconds = live ? elapsedMs(live.done, now) / 1000 : 0
+  const frameWidth = video.current?.videoWidth || 640
+  const frameHeight = video.current?.videoHeight || 480
+  const stopRecognition = useCallback((update = true) => {
+    const current = recognition.current
+    recognition.current = null
+    current?.controller.abort()
+    current?.counter.stop()
+    setTracked([])
+    setTrackingValid(false)
+    if (update) {
+      setCameraStatus('idle')
+      setMessage('')
+    }
+  }, [])
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [])
@@ -177,20 +188,100 @@ export function Stretch() {
       if (document.hidden) {
         const at = clock.now()
         setRound((r) => r && pause(r, at))
+        stopRecognition()
       }
     }
     document.addEventListener('visibilitychange', hide)
     return () => document.removeEventListener('visibilitychange', hide)
-  }, [clock])
+  }, [clock, stopRecognition])
+  useEffect(() => () => stopRecognition(false), [stopRecognition])
+  useEffect(() => {
+    if (done) stopRecognition()
+  }, [done, stopRecognition])
+  useEffect(() => {
+    if (cameraStatus === 'running' && activeStep !== undefined) {
+      recognition.current?.counter.setStep(activeStep)
+    }
+  }, [activeStep, cameraStatus])
+  function startRecognition(step: StretchStep) {
+    if (!video.current) return
+    stopRecognition(false)
+    setCameraStatus('starting')
+    setMessage('正在开启摄像头并加载识别模型…')
+    const controller = new AbortController()
+    const counter = services.stretchCounter(video.current)
+    recognition.current = { counter, controller }
+    void counter
+      .start(
+        controller.signal,
+        step,
+        (_count, countStep) => {
+          if (controller.signal.aborted) return
+          setRound((current) => {
+            if (!current || current.started === null || current.index !== countStep) return current
+            const reps = current.reps + 1
+            if (reps < repsPerStep) return { ...current, reps }
+            const at = clock.now()
+            const index = current.index + 1
+            const done = [
+              ...current.done,
+              ...current.current,
+              ...(at > current.started ? [{ start: current.started, end: at }] : []),
+            ]
+            return {
+              ...current,
+              index,
+              reps: 0,
+              done,
+              current: [],
+              started: index < steps.length ? at : null,
+            }
+          })
+        },
+        (view) => {
+          if (controller.signal.aborted) return
+          setTracked(view.tracked)
+          setTrackingValid(view.valid)
+        },
+        (status) => {
+          if (controller.signal.aborted) return
+          if (status === 'ready') {
+            setCameraStatus('running')
+            setMessage('识别中；每个动作完成 3 次后自动进入下一步。')
+            setRound((current) =>
+              current && current.started === null ? { ...current, started: clock.now() } : current,
+            )
+          } else {
+            recognition.current = null
+            counter.stop()
+            setCameraStatus('error')
+            setMessage(
+              status === 'denied'
+                ? '未获得摄像头权限，请在浏览器设置中允许后重试。'
+                : '摄像头或识别模型不可用，请检查安全连接和设备占用。',
+            )
+          }
+        },
+      )
+      .catch(() => {
+        if (controller.signal.aborted) return
+        recognition.current = null
+        counter.stop()
+        setCameraStatus('error')
+        setMessage('动作识别启动失败，请检查摄像头权限后重试。')
+      })
+  }
   function start() {
     if (session && state.runtime.activeRef?.kind === 'study')
       send({ type: 'pauseStudy', studyId: session.id })
-    setRound({ ...initial, started: clock.now() })
+    setRound(initial)
+    setMessage('')
+    startRecognition(0)
   }
   function finish() {
     if (!live) return
-    const next = advance(live, clock.now())
-    setRound({ ...next, index: steps.length, started: null, current: [] })
+    stopRecognition()
+    setRound({ ...live, index: steps.length, started: null, current: [] })
   }
   function save() {
     if (!live || !done || !seconds) return
@@ -263,10 +354,16 @@ export function Stretch() {
                       {seated ? '坐稳，双脚落地。' : '双脚自然分开站稳。'}
                       {steps[index]!.tip}
                     </p>
-                    {live && (
-                      <strong role="timer">
-                        {Math.ceil((stepMs(live) - spent(live, now)) / 1000)} 秒
-                        {!running && ' · 已暂停'}
+                    {live && !done && (
+                      <strong role="status" aria-live="polite">
+                        本步动作 {live.reps}/{repsPerStep} 次
+                        {cameraStatus === 'starting'
+                          ? ' · 正在连接摄像头'
+                          : cameraStatus === 'error'
+                            ? ' · 识别未启动'
+                            : cameraStatus === 'idle'
+                              ? ' · 已暂停'
+                              : ''}
                       </strong>
                     )}
                     <small>
@@ -275,50 +372,92 @@ export function Stretch() {
                         : '最后一步 · 完成后核对时长'}
                     </small>
                   </div>
+                  <div className={styles.camera} data-live={!!live}>
+                    <video ref={video} playsInline muted aria-label="肩颈动作识别取景画面" />
+                    {tracked.some(({ point }) => point) && (
+                      <svg
+                        className={styles.trackingOverlay}
+                        viewBox={`0 0 ${frameWidth} ${frameHeight}`}
+                        aria-hidden="true"
+                      >
+                        {tracked.map(({ index, name, point }) =>
+                          point ? (
+                            <g key={index}>
+                              <circle cx={point.x * frameWidth} cy={point.y * frameHeight} r="9" />
+                              <text x={point.x * frameWidth + 12} y={point.y * frameHeight - 10}>
+                                {name}
+                              </text>
+                            </g>
+                          ) : null,
+                        )}
+                      </svg>
+                    )}
+                    {live && cameraStatus !== 'running' && (
+                      <span>
+                        <Camera size={22} />
+                        {cameraStatus === 'starting'
+                          ? '正在启动识别…'
+                          : cameraStatus === 'error'
+                            ? '请允许摄像头后重试'
+                            : '摄像头已暂停'}
+                      </span>
+                    )}
+                  </div>
+                  {live && cameraStatus === 'running' && (
+                    <small className={styles.trackingStatus} role="status" aria-live="polite">
+                      肩颈范围实时追踪：{tracked.map(({ name }) => name).join('、') || '等待关键点'}
+                      {' · '}
+                      {trackingValid ? '关键点有效' : '未检测到完整关键点'}
+                    </small>
+                  )}
                 </div>
                 {live ? (
                   <div className={styles.actions}>
                     <button
-                      onClick={() =>
-                        setRound(
-                          running ? pause(live, clock.now()) : { ...live, started: clock.now() },
-                        )
-                      }
+                      disabled={cameraStatus === 'starting'}
+                      onClick={() => {
+                        if (running) {
+                          const at = clock.now()
+                          setRound((current) => (current ? pause(current, at) : current))
+                          stopRecognition()
+                        } else {
+                          const step = asStretchStep(live.index)
+                          if (step !== undefined) startRecognition(step)
+                        }
+                      }}
                     >
                       {running ? <Pause size={17} /> : <Play size={17} />}
-                      {running ? '暂停跟做' : '继续跟做'}
+                      {running
+                        ? '暂停识别'
+                        : cameraStatus === 'starting'
+                          ? '正在启动…'
+                          : cameraStatus === 'error'
+                            ? '重试识别'
+                            : '继续识别'}
                     </button>
                     <button className={styles.stop} onClick={finish}>
                       <Square size={15} />
-                      立即停止
-                    </button>
-                    <button
-                      className="secondary"
-                      onClick={() => setRound({ ...live, current: [], started: null })}
-                    >
-                      <RotateCcw size={16} />
-                      重看本步
+                      结束跟做
                     </button>
                     <button
                       className="secondary"
                       onClick={() =>
-                        setRound({
-                          ...live,
-                          index: index + 1,
-                          current: [],
-                          started: running && index + 1 < steps.length ? clock.now() : null,
-                        })
+                        setRound((current) =>
+                          current
+                            ? {
+                                ...current,
+                                index: current.index + 1,
+                                reps: 0,
+                                current: [],
+                                started:
+                                  running && current.index + 1 < steps.length ? clock.now() : null,
+                              }
+                            : current,
+                        )
                       }
                     >
                       <SkipForward size={16} />
                       跳过本步
-                    </button>
-                    <button
-                      className="secondary"
-                      disabled={live.slow}
-                      onClick={() => setRound({ ...live, slow: true })}
-                    >
-                      {live.slow ? '已放慢 · 每步 15 秒' : '放慢节奏'}
                     </button>
                   </div>
                 ) : (
@@ -336,17 +475,25 @@ export function Stretch() {
                     </div>
                     <BeforeFeeling value={before} onChange={setBefore} />
                     <button onClick={start}>
-                      <Play size={16} />
-                      开始跟做
+                      <Camera size={16} />
+                      开始摄像头识别
                     </button>
                   </>
                 )}
+                {message && (
+                  <p
+                    className={cameraStatus === 'error' ? styles.error : styles.message}
+                    role="status"
+                  >
+                    {message}
+                  </p>
+                )}
                 <p>
-                  按舒适幅度跟做，有不适就停止。
+                  按舒适幅度慢慢跟做，有不适就停止。
                   {!live
-                    ? '每步 10 秒，从第一步开始，预览不计时。' +
+                    ? '每个动作完成 3 次后自动进入下一步；摄像头只在本机识别，不录制或保存画面。' +
                       (session ? '开始后学习保持暂停。' : '')
-                    : '切到后台自动暂停。离开前请先停止并保存，刷新会结束本次练习。'}
+                    : '请保持上半身和头部在画面内；切到后台会暂停并关闭摄像头。'}
                 </p>
               </>
             )}
