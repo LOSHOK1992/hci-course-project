@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
   ChartColumn,
   Hand,
+  Leaf,
   MapPinned,
   Check,
   ChevronRight,
@@ -453,7 +454,14 @@ export function Move() {
                 <Hand size={22} />
                 <span>
                   <b>抬手触达</b>
-                  <small>体感计数 · 可仅计时</small>
+                  <small>示范与跟练</small>
+                </span>
+              </Link>
+              <Link to="/move/reach?mode=challenge" className={explore.challenge}>
+                <Leaf size={22} />
+                <span>
+                  <b>体感挑战</b>
+                  <small>交替点亮水杉叶</small>
                 </span>
               </Link>
               <Link to="/move/routes" state={origin}>

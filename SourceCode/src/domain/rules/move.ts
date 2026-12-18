@@ -1,7 +1,7 @@
 import { saveFatigue } from './fatigue'
 import { startOfWeek, goalsAt, dayMs } from '../selectors/progress'
 import type { MoveCommand, Stamp } from '../commands'
-import { campusRoute, type Snapshot } from '../model'
+import { campusRoute, challengePlan, type Snapshot } from '../model'
 import { currentStudy, currentActivity, durationInfo, mergeWalk, walkIssue } from '../selectors'
 import { dayKey, closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
@@ -165,6 +165,11 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
   if (c.type === 'startActivity') {
     if (active) return
     if (
+      c.challenge !== undefined &&
+      (c.kind !== 'reach' || !challengePlan.safeParse(c.challenge).success)
+    )
+      return
+    if (
       c.route &&
       (c.kind !== 'walk' ||
         !campusRoute.safeParse(c.route).success ||
@@ -186,6 +191,7 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     s.activities.unshift({
       ...a,
       kind: c.kind,
+      challenge: c.challenge && { ...c.challenge },
       route: c.route ? structuredClone(c.route) : undefined,
       name: c.name?.trim().slice(0, 60) || undefined,
       chime: c.chime,
@@ -267,6 +273,10 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
       : null
   const stopAt = now - Math.max(0, overrunMs ?? 0)
   switch (c.type) {
+    case 'slowChallenge':
+      if (!active.challenge) return
+      active.challenge.pauseSec = 3
+      break
     case 'extendBreak': {
       if (
         overrunMs === null ||

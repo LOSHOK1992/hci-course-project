@@ -1,5 +1,5 @@
 import type { CounterEvent, PoseCounterPort } from '../ports'
-import { ReachTracker, type Side } from '../domain/reach'
+import { ReachTracker, type Side, type Round } from '../domain/reach'
 import type { openVision } from './vision'
 
 export class PoseCounter implements PoseCounterPort {
@@ -12,11 +12,15 @@ export class PoseCounter implements PoseCounterPort {
   constructor(
     private video: HTMLVideoElement,
     side: Side,
+    round?: Round,
   ) {
-    this.tracker = new ReachTracker(side)
+    this.tracker = new ReachTracker(side, round)
   }
-  begin() {
-    this.tracker.begin()
+  begin(practice = false) {
+    this.tracker.begin(practice)
+  }
+  slow() {
+    this.tracker.slow()
   }
   async start(_id: string, emit: (event: CounterEvent) => void, signal: AbortSignal) {
     if (this.stopped || signal.aborted) return

@@ -37,7 +37,7 @@ Windows 检测到标准路径安装的 Chrome 时，端到端测试直接使用�
 | --- | --- | --- |
 | [今天](./src/features/today/index.tsx) · `#/today`、`#/records/:id`、`#/settings` | [today.ts](./src/domain/rules/today.ts) | 后续根据用户测试调整建议排序和明细展示 |
 | [学习](./src/features/study/index.tsx) · `#/study`、`#/study/:id` | [study.ts](./src/domain/rules/study.ts) | L01–L03 学习小结、渐进提醒、关联撤销、远眺或闭眼短休 |
-| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id`、`#/move/reach` | [move.ts](./src/domain/rules/move.ts)、[reach.ts](./src/domain/reach.ts) | M01–M03 条件匹配、计时、体感计数与纠错、步行补记与冲突处理 |
+| [运动](./src/features/move/index.tsx) · `#/move`、`#/move/:id`、`#/move/reach` | [move.ts](./src/domain/rules/move.ts)、[reach.ts](./src/domain/reach.ts) | M01–M05 条件匹配、计时、体感计数与纠错、跟随练习、交替挑战 |
 | [休息](./src/features/rest/index.tsx) · `#/rest`、`#/wind-down`、`#/sleep` | [rest.ts](./src/domain/rules/rest.ts) | R01–R03 定时午休、睡前收尾与撤销、睡眠草稿和周视图 |
 
 `#/break/:id` 与 `#/nap/:id` 当前复用运动模块导出的 `ActivityPage`。计时入口使用 [useLaunch](./src/ui/useLaunch.ts)，路由由 [App.tsx](./src/app/App.tsx) 统一组合。跨模块复用组件放进 `src/ui/`，功能页面之间不要互相导入。新增二级页面优先在本模块实现，公共路由变更后检查受影响的跨页流程。
@@ -224,9 +224,26 @@ export function Example() {
 - 先执行 `npm run check`，再执行 `npm run test:preview`。生产预览使用真实模型和模拟空画面，核对项目子路径、按需加载和无人时无法开始。
 - **真人实测待完成。** 建议用两台手机和演示电脑，各做两组 10 次，逐组记录人工次数、漏计、多计、机位和光线。再检查持续举手 10 秒、半次出框、拒绝权限、切后台与关闭相机。详见[技术评估与真机小测](../校园全天候健康管家-技术实现与开发难度评估.md)。
 
+### 第十四阶段 · M04 动作示范与跟随练习、M05 体感运动挑战
+
+**先试一次**　进入「运动 → 抬手触达」，选择左右手，点「先试一次」。[镜像示范](./src/features/move/ReachGuide.tsx)采用本项目绘制的 SVG 人物，跟着画面同侧的手做，可以慢放、重播或查看三张静态分步图。系统或应用开启减少动效时，默认显示分步图。观看示范无需授权相机。
+
+1. 点「开启体感跟练」。按提示完成低位和高位校准，放下手，点「开始试做」。
+2. 抬手触达叶子高度，稍停，放回起点。手停在高位会提示回位。手部出框时重新入框并回到低位，之前的半次作废。
+3. 成功后可「再试一次」或「开始正式计数」。试做不发起运动、不打断学习、不写入次数。正式计数复用本次校准，倒计时结束后从零开始。
+
+**点亮水杉叶**　进入「运动 → 体感挑战」或 `#/move/reach?mode=challenge`。选择 4、6 或 10 次，动作间隔选标准 1 秒或舒缓 3 秒。初始设置为 6 次、标准节奏。
+
+1. 双肩、双肘和双手入框，双手同时放下，再一起试抬到肩上，各停约半秒。两侧分别校准。点「准备好了」后倒计时 3 秒。
+2. 左手先抬到画面左半边的目标线，另一只手保持低位。双手回到低位点亮一片叶子。休息结束后换右手，依次交替。节奏只限制动作间的最短休息时间，不限完成时间。两手同时抬、抬错手、跨侧触达、持续举手都不会直接得分。
+3. 运动中可「降低节奏」、暂停或提前结束。暂停会关闭摄像头，重新开启并校准后按已完成次数接续左右顺序。点「继续仅计时」保留当前活动、已计时长和识别次数。未开始就点「仅计时」进入普通运动计时。刷新会丢失未确认次数，挑战设置保留。
+4. 达到目标自动停止计时并关闭摄像头。[本轮挑战](./src/features/move/ReachReview.tsx)可核对时长、修正次数和选填感受。「保存并再来一轮」将本轮保存一次，保留目标与节奏，回到未授权取景的准备状态。运动回顾按「体感 · 抬手触达」筛选，明细显示挑战目标与间隔。
+
+**复测**　执行 `npm test -- stage14` 检查合成手腕轨迹及记录规则，执行 `npm run test:e2e -- stage14.spec.ts` 检查桌面和手机视口下的模拟摄像头交互。真机上还需验证一个人能否独立完成取景和点击、左右提示与镜像是否一致、交替抬手时有无漏计或多计。请另记设备、光线、人工计数与纠错次数。自动化测试不计入课程的真实用户评估。
+
 ### 三个扩展接口
 
-[接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。应用不请求定位权限，只有本人点击「开启体感」时才请求摄像头权限。
+[接口定义](./src/ports/index.ts) 和 [默认实现](./src/adapters/defaults.ts) 由 [createServices](./src/app/services.ts) 组装。测试可给 `<App services={services} />` 传入替身。应用不请求定位权限，只有本人点击「开启体感」或「开启体感跟练」时才请求摄像头权限。
 
 - **AvatarPort** 首页通过 `AvatarSlot` 将只读状态传给[杉团插画](./src/adapters/shantuan/index.ts)。新用户默认显示，旧快照沿用已存偏好。可在设置中隐藏角色、减少动效，或点首页的嫩芽按钮重新显示。角色只响应应用状态，不改写活动。
 - **ContextPort** 默认不提供推测。当前地点由用户手选，保存在会话内。后续通过 `read` 提供有来源和有效期的候选信息，手动更正优先。

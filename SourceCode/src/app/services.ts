@@ -12,7 +12,7 @@ export function createServices(): Services {
     avatar: shantuan,
     context: new ManualContext(() => null),
     counter: () => new ManualCounter(),
-    poseCounter: (video, side) => new PoseCounter(video, side),
+    poseCounter: (video, side, round) => new PoseCounter(video, side, round),
     sound: () => new Soundscape(),
     newId: () =>
       Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) =>

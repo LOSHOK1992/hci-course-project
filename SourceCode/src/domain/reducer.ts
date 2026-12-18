@@ -44,6 +44,7 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
     case 'editActivity':
     case 'discardActivity':
     case 'extendNap':
+    case 'slowChallenge':
     case 'extendBreak':
     case 'pauseActivity':
     case 'resumeActivity':

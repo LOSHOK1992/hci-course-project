@@ -44,7 +44,8 @@ export interface CounterPort {
   stop(): void
 }
 export interface PoseCounterPort extends CounterPort {
-  begin(): void
+  begin(practice?: boolean): void
+  slow(): void
 }
 export interface SoundPort {
   play(
@@ -63,6 +64,10 @@ export interface Services {
   avatar: AvatarPort
   context: ContextPort
   counter: () => CounterPort
-  poseCounter: (video: HTMLVideoElement, side: 'left' | 'right') => PoseCounterPort
+  poseCounter: (
+    video: HTMLVideoElement,
+    side: 'left' | 'right',
+    round?: import('../domain/reach').Round,
+  ) => PoseCounterPort
   newId(): string
 }

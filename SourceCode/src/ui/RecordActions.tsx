@@ -23,7 +23,10 @@ export function activitySource(a: Activity) {
         ' 次 · ' +
         ((a.countSource ?? a.source) === 'pose' ? '摄像头识别后确认' : '本人填写') +
         (a.countCorrected ? ' · 本人修正' : '')
-  return duration + count
+  const round = a.challenge
+    ? ' · 挑战目标 ' + a.challenge.target + ' 次 · 间隔 ' + a.challenge.pauseSec + ' 秒'
+    : ''
+  return duration + count + round
 }
 
 export function useRecordReturn() {

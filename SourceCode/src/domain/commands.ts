@@ -62,6 +62,7 @@ export type MoveCommand =
   | {
       type: 'startActivity'
       kind: TimedKind
+      challenge?: Activity['challenge']
       route?: WalkPlan
       suggestionId?: string
       plannedSec: number | null
@@ -72,7 +73,7 @@ export type MoveCommand =
       deadline?: number
       chime?: boolean
     }
-  | { type: 'extendNap' | 'extendBreak'; activityId: string }
+  | { type: 'extendNap' | 'extendBreak' | 'slowChallenge'; activityId: string }
   | { type: 'pauseActivity' | 'resumeActivity' | 'discardActivity'; activityId: string }
   | {
       type: 'confirmActivity'

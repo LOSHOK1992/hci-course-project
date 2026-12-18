@@ -53,7 +53,13 @@ export const campusRoute = z.object({
 export type CampusRoute = z.infer<typeof campusRoute>
 const walkPlan = campusRoute.extend({ roundTrip: z.boolean(), turnSec: seconds.optional() })
 export type WalkPlan = z.infer<typeof walkPlan>
+export const challengePlan = z.object({
+  target: z.union([z.literal(4), z.literal(6), z.literal(10)]),
+  pauseSec: z.union([z.literal(1), z.literal(3)]),
+})
+export type ChallengePlan = z.infer<typeof challengePlan>
 const activity = entity.extend({
+  challenge: challengePlan.optional(),
   route: walkPlan.optional(),
   name: z.string().max(60).optional(),
   deadline: instant.optional(),

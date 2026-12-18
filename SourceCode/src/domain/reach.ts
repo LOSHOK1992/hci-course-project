@@ -1,14 +1,19 @@
 export type Side = 'left' | 'right'
+export type Round = { pauseSec: 1 | 3; offset: number }
 type Point = { x: number; y: number; visibility?: number }
-type Stage = 'lower' | 'raise' | 'ready' | 'countdown' | 'base' | 'lift' | 'return'
+type Stage =
+  'lower' | 'raise' | 'ready' | 'countdown' | 'base' | 'lift' | 'return' | 'practiced' | 'rest'
 export type ReachView = {
   stage: Stage
   lost: boolean
   count: number
   remaining: number
+  side: Side
   wrist?: { x: number; y: number }
   target?: number
   completed?: boolean
+  practicing: boolean
+  correction?: 'otherHand' | 'crossed'
 }
 
 function visible(p: Point | undefined): p is Point {
@@ -17,120 +22,193 @@ function visible(p: Point | undefined): p is Point {
   )
 }
 
-// MediaPipe indices 11–16: shoulders, elbows and wrists. Values are relative
-// to the selected shoulder, not to the phone's position on the desk.
+type Heights = [number, number]
+function median(samples: Heights[], index: number) {
+  const values = samples.map((row) => row[index]!).sort((a, b) => a - b)
+  return values[Math.floor(values.length / 2)]!
+}
+
+// Indices 11–16 are shoulders, elbows and wrists. Calibrate each wrist
+// against its own shoulder, keeping both samples from the same frame.
 export class ReachTracker {
   private stage: Stage = 'lower'
-  private low = 0
-  private high = 0
+  private low: Heights = [0, 0]
+  private high: Heights = [0, 0]
   private last = -Infinity
   private since: number | undefined
-  private samples: number[] = []
+  private samples: Heights[] = []
   private lost = true
-  private countdown?: number
+  private countdown = 0
   private count = 0
   private lastRep = -Infinity
-  constructor(private side: Side) {}
+  private practicing = false
+  constructor(
+    private side: Side,
+    private round?: Round,
+  ) {}
   private enter(next: Stage) {
     this.stage = next
     this.since = undefined
     this.samples = []
   }
-  private hold(value: number, at: number, valid: boolean, duration = 200) {
+  private hold(values: Heights, at: number, valid: boolean, duration = 200) {
     if (!valid) {
-      this.since = undefined
-      this.samples = []
-      return
+      this.enter(this.stage)
+      return false
     }
     this.since ??= at
-    this.samples.push(value)
-    if (at - this.since < duration || this.samples.length < 3) return
-    const sorted = this.samples.sort((a, b) => a - b)
-    if (sorted.at(-1)! - sorted[0]! > 0.085) {
-      this.samples = [value]
-      this.since = at
-      return
+    this.samples.push(values)
+    if (at - this.since < duration || this.samples.length < 3) return false
+    for (const index of this.round ? [0, 1] : [this.side === 'left' ? 0 : 1]) {
+      const positions = this.samples.map((row) => row[index]!)
+      if (Math.max(...positions) - Math.min(...positions) > 0.085) {
+        this.samples = [values]
+        this.since = at
+        return false
+      }
     }
-    return sorted[Math.floor(sorted.length / 2)]
+    return true
   }
-  begin() {
-    if (this.stage !== 'ready' || this.lost) return
+  begin(practice = false) {
+    if ((this.stage !== 'ready' && this.stage !== 'practiced') || this.lost) return
+    this.practicing = practice
     this.countdown = this.last + 3000
-    this.enter('countdown')
+    this.enter(practice ? 'base' : 'countdown')
+  }
+  slow() {
+    if (this.round) this.round = { ...this.round, pauseSec: 3 }
   }
   private resetPosition() {
-    if (this.stage === 'countdown' || this.stage === 'ready') this.enter('ready')
-    else if (this.stage === 'lower' || this.stage === 'raise') this.enter(this.stage)
-    else this.enter('base')
+    switch (this.stage) {
+      case 'countdown':
+        this.enter('ready')
+        break
+      case 'lift':
+      case 'return':
+        this.enter('base')
+        break
+      default:
+        this.enter(this.stage)
+    }
   }
   update(points: readonly Point[], at: number): ReachView {
-    const offset = this.side === 'left' ? 0 : 1
-    const shoulder = points[11 + offset]
-    const wrist = points[15 + offset]
+    const side = this.round ? ((this.round.offset + this.count) % 2 ? 'right' : 'left') : this.side
+    const i = side === 'left' ? 0 : 1
+    const left = points[15],
+      right = points[16],
+      ls = points[11],
+      rs = points[12]
     if (at - this.last > 750) this.resetPosition()
     this.last = at
     if (
-      !visible(shoulder) ||
-      !visible(points[13 + offset]) ||
-      !visible(wrist) ||
-      !visible(points[16 - offset]) ||
-      !visible(points[12 - offset])
+      !visible(ls) ||
+      !visible(rs) ||
+      !visible(left) ||
+      !visible(right) ||
+      !visible(points[13 + i]) ||
+      (this.round && !visible(points[14 - i]))
     ) {
       this.lost = true
       this.resetPosition()
-      return { stage: this.stage, count: this.count, lost: true, remaining: 0 }
+      return {
+        stage: this.stage,
+        side,
+        count: this.count,
+        lost: true,
+        remaining: 0,
+        practicing: this.practicing,
+      }
     }
-    const height = shoulder.y - wrist.y
-    const normalized = (height - this.low) / (this.high - this.low || 1)
-    const down = normalized <= 0.25
     this.lost = false
+    const heights: Heights = [ls.y - left.y, rs.y - right.y]
+    const both = (check: (index: 0 | 1) => boolean) =>
+      this.round ? check(0) && check(1) : check(i)
+    const down = (k: 0 | 1) => heights[k] <= this.low[k] + 0.25 * (this.high[k] - this.low[k])
+    const lift = this.low[i] + 0.8 * (this.high[i] - this.low[i])
+    const wrist = i ? right : left
+    // The preview is mirrored. Only the highlighted half of the screen is active.
+    const onSide = side === 'left' ? wrist.x > 0.5 : wrist.x < 0.5
+    const restUntil = this.lastRep + (this.round?.pauseSec ?? 0) * 1000
     switch (this.stage) {
-      case 'lower': {
-        const h = this.hold(height, at, height < -0.06, 500)
-        if (h !== undefined) {
-          this.low = h
+      case 'lower':
+        if (
+          this.hold(
+            heights,
+            at,
+            both((k) => heights[k] < -0.06),
+            500,
+          )
+        ) {
+          this.low = [median(this.samples, 0), median(this.samples, 1)]
           this.enter('raise')
         }
         break
-      }
-      case 'raise': {
-        const h = this.hold(height, at, height > 0.03 && height - this.low >= 0.18, 500)
-        if (h !== undefined) {
-          this.high = h
+      case 'raise':
+        if (
+          this.hold(
+            heights,
+            at,
+            both((k) => heights[k] > 0.03 && heights[k] - this.low[k] >= 0.18),
+            500,
+          )
+        ) {
+          this.high = [median(this.samples, 0), median(this.samples, 1)]
           this.enter('ready')
         }
         break
-      }
-      case 'ready':
-        break
       case 'countdown':
-        if (at >= this.countdown!) this.enter('base')
+        if (at >= this.countdown) this.enter('base')
+        break
+      case 'rest':
+        if (at >= restUntil) this.enter('base')
         break
       case 'base':
-        if (this.hold(height, at, down) !== undefined) this.enter('lift')
+        if (this.hold(heights, at, both(down))) this.enter('lift')
         break
       case 'lift':
-        if (this.hold(height, at, normalized >= 0.8) !== undefined) this.enter('return')
+        if (
+          this.hold(heights, at, heights[i] >= lift && (!this.round || (onSide && down(i ? 0 : 1))))
+        )
+          this.enter('return')
         break
       case 'return':
-        if (this.hold(height, at, down) !== undefined) {
-          this.count++
-          this.lastRep = at
-          this.enter('lift')
+        if (this.hold(heights, at, both(down))) {
+          if (this.practicing) this.enter('practiced')
+          else {
+            this.count++
+            this.lastRep = at
+            this.enter(this.round ? 'rest' : 'lift')
+          }
         }
         break
     }
+    const resting = this.stage === 'rest'
     return {
       stage: this.stage,
+      side,
       lost: false,
       count: this.count,
-      completed: this.stage === 'lift' && at - this.lastRep < 700,
-      wrist: { x: 1 - wrist.x, y: wrist.y },
+      practicing: this.practicing,
+      correction:
+        this.round && this.stage === 'lift'
+          ? !down(i ? 0 : 1)
+            ? 'otherHand'
+            : !onSide
+              ? 'crossed'
+              : undefined
+          : undefined,
+      completed: (resting || this.stage === 'lift') && at - this.lastRep < 700,
+      wrist: resting ? undefined : { x: 1 - wrist.x, y: wrist.y },
       target:
-        this.stage === 'lower' || this.stage === 'raise'
+        resting || this.stage === 'lower' || this.stage === 'raise'
           ? undefined
-          : shoulder.y - (this.low + 0.8 * (this.high - this.low)),
-      remaining: this.stage === 'countdown' ? Math.ceil((this.countdown! - at) / 1000) : 0,
+          : (i ? rs : ls).y - lift,
+      remaining:
+        this.stage === 'countdown'
+          ? Math.ceil((this.countdown - at) / 1000)
+          : resting
+            ? Math.ceil((this.lastRep + (this.round?.pauseSec ?? 0) * 1000 - at) / 1000)
+            : 0,
     }
   }
 }

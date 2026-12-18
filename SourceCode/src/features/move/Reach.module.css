@@ -78,6 +78,32 @@
 .target[data-lit='true'] {
   color: #96ffc1;
 }
+.target[data-side='left'] {
+  flex-direction: row-reverse;
+  right: 50%;
+}
+.target[data-side='right'] {
+  left: 50%;
+}
+.target[data-side]::before {
+  border-top-width: 4px;
+}
+.layout .viewer .stats span {
+  text-align: center;
+}
+@media (max-width: 960px) {
+  .viewer[data-camera='true'] + section > section {
+    order: 1;
+  }
+}
+.summary {
+  display: grid;
+  gap: 8px;
+}
+.summary b {
+  font-size: 18px;
+  color: #15523e;
+}
 .wrist {
   position: absolute;
   transform: translate(-50%, -50%);
