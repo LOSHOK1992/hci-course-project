@@ -32,7 +32,7 @@ export function playChime(frequency = 660) {
 export function RestSound() {
   const { state, send, place } = useApp()
   const now = useNow()
-  const quiet = prefersQuiet(state, place) || (state.windDowns[0]?.quietUntil ?? 0) > now
+  const quiet = prefersQuiet(state, place, now) || (state.windDowns[0]?.quietUntil ?? 0) > now
   return (
     <label className={styles.sound}>
       <input
@@ -71,7 +71,7 @@ export function SessionNotice() {
     if (
       a.chime &&
       !quiet &&
-      !prefersQuiet(state, place) &&
+      !prefersQuiet(state, place, now) &&
       !document.hidden &&
       restRemaining(a, now) >= -2
     )

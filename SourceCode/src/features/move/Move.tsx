@@ -60,7 +60,7 @@ function Setup({ onWalk, quiet }: { onWalk: () => void; quiet: boolean }) {
   const [picked, setPicked] = useState<Sport>()
   const location = useLocation()
   const [before, setBefore] = useState<string | undefined>(location.state?.before)
-  const next = pendingSwitch(state, place)
+  const next = pendingSwitch(state, place, useNow())
   const [index, setIndex] = useState(0)
   const suggested = location.state?.place === place ? location.state : undefined
   const [minutes, setMinutes] = useState(String(suggested?.minutes ?? 5))
@@ -444,7 +444,7 @@ export function Move() {
   const [log, setLog] = useState(origin?.panel === 'trends')
   const active = currentActivity(state)
   if (active && isMove(active)) return <Navigate replace to={'/move/' + active.id} />
-  const quiet = place === 'dorm' || prefersQuiet(state, place)
+  const quiet = place === 'dorm' || prefersQuiet(state, place, now)
   const heading = active
     ? '先回到当前活动'
     : log

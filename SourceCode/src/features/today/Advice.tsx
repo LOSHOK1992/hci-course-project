@@ -92,8 +92,8 @@ function recommendation(
 ) {
   const hour = Number(timeOf(now).slice(0, 2))
   const late = !state.preferences.closeTime && (hour >= 22 || hour < 6)
-  const next = pendingSwitch(state, place)
-  const quiet = prefersQuiet(state, place)
+  const next = pendingSwitch(state, place, now)
+  const quiet = prefersQuiet(state, place, now)
   const movement = quiet || place === 'dorm' ? 'other' : 'walk'
   let first: Kind
   let reason: string
@@ -358,13 +358,15 @@ export function Hero({ now, answer }: { now: number; answer?: string | null }) {
                     setChoice(undefined)
                     if (next)
                       send({ type: 'tryAnother', activityId: next.activity.id, enabled: false })
-                    if (place)
+                    if (place) {
+                      send({ type: 'quietTrial', place, action: 'restore' })
                       send({
                         type: 'preferences',
                         patch: {
                           quietPlaces: state.preferences.quietPlaces.filter((p) => p !== place),
                         },
                       })
+                    }
                   }}
                 >
                   恢复默认

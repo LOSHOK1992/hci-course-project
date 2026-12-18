@@ -42,7 +42,7 @@ import styles from './Study.module.css'
 function Desk({ now, children, session }: { now: number; children: ReactNode; session?: Session }) {
   const { place, state } = useApp()
   const running = state.runtime.activeRef?.kind === 'study'
-  const quiet = prefersQuiet(state, place)
+  const quiet = prefersQuiet(state, place, now)
   return (
     <div className={campus.page}>
       <CampusHeader title="学习" now={now} />
@@ -261,12 +261,12 @@ function Backfill({ entry }: { entry: StudyBreak }) {
 
 type Choice = Extract<StudyCommand, { type: 'respondReminder' }>['choice']
 function Reminder({ open }: { open: () => void }) {
-  const { state, send } = useApp()
+  const { state, send, place } = useApp()
   const reminder = currentReminder(state)
   const [expanded, setExpanded] = useState(false)
   if (!reminder) return null
   const respond = (choice: Choice) =>
-    send({ type: 'respondReminder', reminderId: reminder.id, choice })
+    send({ type: 'respondReminder', reminderId: reminder.id, choice, place })
   if (reminder.state === 'deferred')
     return (
       <div className={styles.folded}>

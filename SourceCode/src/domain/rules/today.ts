@@ -3,6 +3,7 @@ import type { Place, Snapshot } from '../model'
 import { pendingSwitch } from '../selectors'
 import { dayKey } from '../time'
 import { meta, touch } from './shared'
+import { growthRule } from './growth'
 
 export function clearSwitch(s: Snapshot, place: Place | undefined, now: number) {
   const pending = pendingSwitch(s, place)
@@ -44,6 +45,15 @@ function removeRecord(
 }
 
 export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
+  if (
+    c.type === 'setHabit' ||
+    c.type === 'nextHabit' ||
+    c.type === 'markHabit' ||
+    c.type === 'pauseHabit' ||
+    c.type === 'resumeHabit' ||
+    c.type === 'quietTrial'
+  )
+    return growthRule(s, c, stamp)
   if (c.type === 'suggestion') {
     s.suggestions.unshift({
       id: stamp.id,
@@ -56,6 +66,8 @@ export function todayRule(s: Snapshot, c: TodayCommand, stamp: Stamp) {
   }
   if (c.type === 'deleteRecord') return removeRecord(s, c, stamp.now)
   if (c.type === 'preferences') {
+    if (c.patch.quietPlaces)
+      s.quietTrials = s.quietTrials.filter((t) => !c.patch.quietPlaces!.includes(t.place))
     Object.assign(s.preferences, c.patch)
     return
   }

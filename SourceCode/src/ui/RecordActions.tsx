@@ -31,17 +31,19 @@ export function useRecordReturn() {
   const { state } = useLocation()
   return (id: string, action: 'updated' | 'deleted') =>
     navigate(
-      state?.panel === 'movementReview'
-        ? '/move/review' + (state.search || '')
-        : state?.panel === 'rhythm'
-          ? '/rest/rhythm' + (state.search || '')
-          : state?.panel === 'trends'
-            ? '/today/trends' + (state.search || '')
-            : state?.panel === 'goal'
-              ? '/move'
-              : state?.panel === 'archive'
-                ? '/settings'
-                : '/today',
+      state?.panel === 'habits' || state?.panel === 'weekly'
+        ? '/today/' + state.panel + (state.search || '')
+        : state?.panel === 'movementReview'
+          ? '/move/review' + (state.search || '')
+          : state?.panel === 'rhythm'
+            ? '/rest/rhythm' + (state.search || '')
+            : state?.panel === 'trends'
+              ? '/today/trends' + (state.search || '')
+              : state?.panel === 'goal'
+                ? '/move'
+                : state?.panel === 'archive'
+                  ? '/settings'
+                  : '/today',
       {
         replace: true,
         state: { panel: state?.panel ?? 'recent', recordId: id, action },

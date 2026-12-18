@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HeartPulse, RefreshCw, ChevronDown } from 'lucide-react'
-import { useApp } from '../../app/state'
+import { useApp, useNow } from '../../app/state'
 import { fatigueLabels, type FatigueLabel } from '../../domain/model'
 import { prefersQuiet } from '../../domain/selectors'
 import { Choices } from '../../ui/Feedback'
@@ -31,7 +31,7 @@ export function Fatigue({ studyId }: { studyId: string }) {
   const [tags, setTags] = useState<FatigueLabel[]>([])
   const [index, setIndex] = useState(0)
   const [saved, setSaved] = useState(false)
-  const quiet = prefersQuiet(state, place)
+  const quiet = prefersQuiet(state, place, useNow())
   const ordered = [...new Set([...tags, '闭眼' as const, ...fatigueLabels])]
   const options = ordered.map((key) => suggestions[key]).filter((v) => !quiet || v.kind !== 'walk')
   const choice = options[index % options.length]!

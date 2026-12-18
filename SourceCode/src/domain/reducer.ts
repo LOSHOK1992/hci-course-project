@@ -62,6 +62,12 @@ export function reducer(state: Snapshot, { command: c, stamp }: Action): Snapsho
       restRule(draft, c, stamp)
       break
     case 'suggestion':
+    case 'setHabit':
+    case 'nextHabit':
+    case 'pauseHabit':
+    case 'resumeHabit':
+    case 'markHabit':
+    case 'quietTrial':
     case 'deleteRecord':
     case 'preferences':
     case 'checkIn':

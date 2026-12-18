@@ -164,6 +164,7 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
         s.activities.unshift({
           ...activity,
           kind: 'walk',
+          place: c.place,
           breakId: interval.id,
           status: 'confirmed',
           startedAt: null,

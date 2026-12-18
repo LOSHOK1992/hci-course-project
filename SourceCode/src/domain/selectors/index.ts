@@ -31,16 +31,22 @@ export function durationInfo(a: Activity) {
     a.durationCorrected ?? (a.corrected && (original === null || a.actualSec !== original))
   return { original, timed, changed }
 }
-export function prefersQuiet(s: Snapshot, place: Place | undefined) {
-  return place !== undefined && s.preferences.quietPlaces.includes(place)
+export function activeTrial(s: Snapshot, place: Place | undefined, now: number) {
+  return s.quietTrials.find((t) => t.place === place && t.start <= now && now < t.end)
+}
+export function prefersQuiet(s: Snapshot, place: Place | undefined, now = s.savedAt) {
+  return (
+    place !== undefined &&
+    (s.preferences.quietPlaces.includes(place) || !!activeTrial(s, place, now))
+  )
 }
 
-export function pendingSwitch(s: Snapshot, place: Place | undefined) {
+export function pendingSwitch(s: Snapshot, place: Place | undefined, now = s.savedAt) {
   for (const check of s.checkIns) {
     if (!check.tryAnother || check.phase !== 'after') continue
     const activity = s.activities.find((a) => a.id === check.activityId && a.status === 'confirmed')
     if (activity && activity.place === place) {
-      const quiet = place === 'dorm' || prefersQuiet(s, place)
+      const quiet = place === 'dorm' || prefersQuiet(s, place, now)
       const kind =
         activity.kind === 'nap'
           ? 'break'

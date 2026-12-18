@@ -138,6 +138,25 @@ const suggestion = z.object({
   windDownId: id.optional(),
 })
 export type Suggestion = z.infer<typeof suggestion>
+export const habitKinds = ['自习时主动休息一次', '每天步行一次', '午休一次'] as const
+export const habitConfig = z.object({
+  behavior: z.enum(habitKinds),
+  place: z.enum(places).optional(),
+  days: z.union([z.literal(3), z.literal(7), z.literal(14)]),
+  target: z.number().int().min(1).max(14),
+})
+const habit = habitConfig
+  .extend({
+    id,
+    start: instant,
+    end: instant,
+    manual: z.array(z.iso.date()),
+    pauses: z.array(span),
+  })
+  .refine((h) => h.target <= h.days && h.end >= h.start)
+export type Habit = z.infer<typeof habit>
+export type HabitConfig = z.infer<typeof habitConfig>
+const quietTrial = z.object({ place: z.enum(places), start: instant, end: instant })
 const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 export const snapshotSchema = z
   .object({
@@ -163,6 +182,8 @@ export const snapshotSchema = z
       .default([]),
     viewTrackingSince: instant.optional(),
     suggestions: z.array(suggestion).default([]),
+    habits: z.array(habit).default([]),
+    quietTrials: z.array(quietTrial).default([]),
     sleepDraft: z.object({ asleepAt: instant.optional(), awakeAt: instant.optional() }).optional(),
     checkIns: z.array(checkIn),
     movementGoal: z
@@ -235,6 +256,8 @@ export function initialState(): Snapshot {
     readings: [],
     stress: [],
     suggestions: [],
+    habits: [],
+    quietTrials: [],
     checkIns: [],
     runtime: {},
     preferences: {

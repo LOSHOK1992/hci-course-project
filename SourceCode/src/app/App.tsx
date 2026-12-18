@@ -18,6 +18,8 @@ import styles from './Shell.module.css'
 import '../ui/base.css'
 
 const Relax = lazy(() => import('../features/rest/Relax'))
+const Habits = lazy(() => import('../features/today/Habits'))
+const Weekly = lazy(() => import('../features/today/Weekly'))
 const Usage = lazy(() => import('../features/study/Usage').then((m) => ({ default: m.Usage })))
 const Stretch = lazy(() =>
   import('../features/study/Stretch').then((m) => ({ default: m.Stretch })),
@@ -95,6 +97,22 @@ export default function App({ services = defaults }) {
               <Routes>
                 <Route path="/today" element={<Today />} />
                 <Route path="/today/trends" element={<Trends />} />
+                <Route
+                  path="/today/habits"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开习惯…</p>}>
+                      <Habits />
+                    </Suspense>
+                  }
+                />
+                <Route
+                  path="/today/weekly"
+                  element={
+                    <Suspense fallback={<p role="status">正在打开回顾…</p>}>
+                      <Weekly />
+                    </Suspense>
+                  }
+                />
                 <Route path="/rest/rhythm" element={<Rhythm />} />
                 <Route path="/rest/breathe" element={<Breathing />} />
                 <Route path="/records/:id" element={<Records />} />

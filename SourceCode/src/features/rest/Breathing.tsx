@@ -30,7 +30,7 @@ export function Breathing({ onReturn }: { onReturn?: (completed: boolean) => voi
   const back = fromStudy ? '/study/' + study.id : origin?.windDown ? '/wind-down' : '/rest'
   const running = state.runtime.activeRef?.kind === 'study'
   const quiet =
-    !!onReturn || prefersQuiet(state, place) || (state.windDowns[0]?.quietUntil ?? 0) > now
+    !!onReturn || prefersQuiet(state, place, now) || (state.windDowns[0]?.quietUntil ?? 0) > now
   const reduced =
     state.preferences.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const [pace, setPace] = useState(1)

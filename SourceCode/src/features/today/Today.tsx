@@ -1,6 +1,7 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
-import { ChevronRight, Sprout } from 'lucide-react'
+import { ChevronRight, Sprout, CalendarDays } from 'lucide-react'
+import growth from './Growth.module.css'
 import { useApp, useNow } from '../../app/state'
 import { activePath, dailySummary, studySeconds, unverifiedReturns } from '../../domain/selectors'
 import { dayKey, timeOf, timerText } from '../../domain/time'
@@ -339,6 +340,24 @@ export function Today() {
           <Footprints summary={summary} now={now} />
           <RecordsList summary={summary} now={now} />
         </div>
+      </div>
+      <div className={growth.links}>
+        <Link to="/today/habits">
+          <Sprout />
+          <span>
+            <b>{state.habits.length ? '我的健康习惯' : '培养一个习惯'}</b>
+            <small>点亮日历，收集小成就</small>
+          </span>
+          <ChevronRight size={18} />
+        </Link>
+        <Link to="/today/weekly">
+          <CalendarDays />
+          <span>
+            <b>每周健康回顾</b>
+            <small>回看建议与感受，调整偏好</small>
+          </span>
+          <ChevronRight size={18} />
+        </Link>
       </div>
     </div>
   )

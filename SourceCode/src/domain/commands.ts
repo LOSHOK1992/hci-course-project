@@ -1,5 +1,6 @@
 import type {
   SoundPlan,
+  HabitConfig,
   Relaxation,
   Suggestion,
   CampusRoute,
@@ -27,6 +28,7 @@ export type StudyCommand =
   | { type: 'saveNote'; studyId: string; note: string }
   | {
       type: 'respondReminder'
+      place?: Place
       reminderId: string
       choice: 'later' | 'defer' | 'mute' | 'walked' | 'studying' | 'skip'
     }
@@ -102,6 +104,12 @@ export type RestCommand =
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
 
 export type TodayCommand =
+  | { type: 'setHabit'; config: HabitConfig }
+  | { type: 'nextHabit'; id: string }
+  | { type: 'pauseHabit'; id: string }
+  | { type: 'resumeHabit'; id: string }
+  | { type: 'markHabit'; id: string; date: string; checked: boolean }
+  | { type: 'quietTrial'; place: Place; action: 'start' | 'restore' | 'keep' }
   | ({ type: 'suggestion' } & Pick<Suggestion, 'kind' | 'place' | 'choice'>)
   | { type: 'deleteRecord'; kind: 'activity' | 'sleep'; id: string }
   | { type: 'preferences'; patch: Partial<Preferences> }

@@ -95,7 +95,11 @@ export function Records() {
         <button>保存更正</button>
       </form>
       <DeleteRecord record={a} />
-      {origin?.panel === 'movementReview' ? (
+      {origin?.panel === 'habits' || origin?.panel === 'weekly' ? (
+        <Link to={'/today/' + origin.panel + (origin.search || '')}>
+          {origin.panel === 'habits' ? '返回健康习惯' : '返回每周健康回顾'}
+        </Link>
+      ) : origin?.panel === 'movementReview' ? (
         <Link to={'/move/review' + origin.search}>返回运动回顾</Link>
       ) : origin?.panel === 'rhythm' ? (
         <Link to={'/rest/rhythm' + origin.search}>返回作息规律</Link>
@@ -193,7 +197,11 @@ export function SettingsPage() {
         ))}
         <button
           className="secondary"
-          onClick={() => send({ type: 'preferences', patch: { quietPlaces: [] } })}
+          onClick={() => {
+            for (const trial of state.quietTrials)
+              send({ type: 'quietTrial', place: trial.place, action: 'restore' })
+            send({ type: 'preferences', patch: { quietPlaces: [] } })
+          }}
         >
           恢复默认
         </button>

@@ -11,7 +11,7 @@ import {
   RefreshCw,
   Smile,
 } from 'lucide-react'
-import { useApp } from '../app/state'
+import { useApp, useNow } from '../app/state'
 import type { Activity, CheckIn, Place } from '../domain/model'
 import { dayKey, timeOf } from '../domain/time'
 import { pendingSwitch } from '../domain/selectors'
@@ -143,7 +143,7 @@ export function BeforeFeeling({
 const scene = (place?: Place) => (place ? placeNames[place] : '未选择地点')
 export function SwitchNote({ place }: { place?: Place }) {
   const { state, send } = useApp()
-  const next = pendingSwitch(state, place)
+  const next = pendingSwitch(state, place, useNow())
   if (!next) return null
   return (
     <div className={styles.change} data-feelings>
