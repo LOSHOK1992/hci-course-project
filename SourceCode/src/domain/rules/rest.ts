@@ -2,11 +2,9 @@ import type { RestCommand, Stamp } from '../commands'
 import { soundPlan, type Snapshot } from '../model'
 import { currentActivity, currentStudy } from '../selectors'
 import { campusTime, dayKey } from '../time'
+import { timeConflict } from '../selectors/conflicts'
 import { finish, meta, touch } from './shared'
 
-export function overlappingSleep(s: Snapshot, start: number, end: number, exclude?: string) {
-  return s.sleep.find((r) => r.id !== exclude && r.asleepAt < end && start < r.awakeAt)
-}
 export function validSleepPoint(at: number, now: number) {
   return Number.isSafeInteger(at) && at >= 0 && at <= now
 }
@@ -121,7 +119,7 @@ export function restRule(s: Snapshot, c: RestCommand, stamp: Stamp) {
     !validSleepPoint(c.asleepAt, stamp.now) ||
     !validSleepPoint(c.awakeAt, stamp.now) ||
     c.asleepAt >= c.awakeAt ||
-    overlappingSleep(s, c.asleepAt, c.awakeAt, c.recordId)
+    timeConflict(s, c.asleepAt, c.awakeAt, stamp.now, c.recordId)
   )
     return
   const existing = s.sleep.find((r) => r.id === c.recordId)

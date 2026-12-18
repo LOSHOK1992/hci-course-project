@@ -6,6 +6,7 @@ import { currentStudy, currentActivity, durationInfo, mergeWalk, walkIssue } fro
 import { dayKey, closeSpan, elapsed, elapsedMs } from '../time'
 import { meta, pause, touch } from './shared'
 import { clearSwitch, todayRule } from './today'
+import { isManualWalk } from '../selectors/conflicts'
 
 function openStudyBreak(s: Snapshot, studyId: string, start: number, stamp: Stamp) {
   const open = s.breaks.find((b) => b.id === s.runtime.openBreakId)
@@ -227,6 +228,19 @@ export function moveRule(s: Snapshot, c: MoveCommand, stamp: Stamp) {
     )
       return
     const b = s.breaks.find((b) => b.id === row.breakId)
+    if (!c.period && isManualWalk(row) && walkIssue(s, row.startedAt, row.endedAt, now, row.id))
+      return
+    if (c.period) {
+      const { start, end } = c.period
+      if (
+        !isManualWalk(row) ||
+        walkIssue(s, start, end, now, row.id) ||
+        end - start !== c.seconds * 1000
+      )
+        return
+      row.startedAt = start
+      row.endedAt = end
+    }
     if (b?.mode === 'backfill') {
       if (c.seconds * 1000 > (b.windowEnd ?? now) - b.windowStart) return
       b.deductSec = c.seconds

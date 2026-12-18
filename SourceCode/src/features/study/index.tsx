@@ -1,4 +1,6 @@
 import { StudyTools } from './StudyTools'
+import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
+import { ConflictLink } from '../../ui/ConflictLink'
 import { Fatigue } from './Fatigue'
 import { FatigueHistory } from '../../ui/Feedback'
 import { useState, type ReactNode } from 'react'
@@ -262,9 +264,19 @@ function Backfill({ entry }: { entry: StudyBreak }) {
 type Choice = Extract<StudyCommand, { type: 'respondReminder' }>['choice']
 function Reminder({ open }: { open: () => void }) {
   const { state, send, place } = useApp()
+  const now = useNow()
   const reminder = currentReminder(state)
   const [expanded, setExpanded] = useState(false)
   if (!reminder) return null
+  const conflict =
+    reminder.hiddenAt !== undefined
+      ? timeConflict(
+          state,
+          reminder.hiddenAt,
+          reminder.returnedAt ?? reminder.dueAt,
+          Math.max(state.savedAt, now),
+        )
+      : undefined
   const respond = (choice: Choice) =>
     send({ type: 'respondReminder', reminderId: reminder.id, choice, place })
   if (reminder.state === 'deferred')
@@ -290,7 +302,15 @@ function Reminder({ open }: { open: () => void }) {
           <h2 role="status">刚才休息过吗？</h2>
           <p>看纸质资料也算学习，离屏时间由你确认。</p>
           <div className={styles.actions}>
-            <button onClick={() => respond('walked')}>起身走了走</button>
+            {conflict && (
+              <div role="alert">
+                {conflictMessage(conflict)}
+                <ConflictLink conflict={conflict} />
+              </div>
+            )}
+            <button disabled={!!conflict} onClick={() => respond('walked')}>
+              起身走了走
+            </button>
             <button
               className="secondary"
               onClick={() => {

@@ -1,6 +1,7 @@
 import type { Activity, Place, Snapshot, StudySession } from '../model'
 import type { AvatarView, ContextHint } from '../../ports'
 import { campusTime, dayKey, elapsed } from '../time'
+import { timeConflict, conflictMessage, isManualWalk } from './conflicts'
 
 export function currentStudy(s: Snapshot) {
   const { activeRef, suspendedStudyId } = s.runtime
@@ -172,10 +173,8 @@ export function walkIssue(s: Snapshot, start: number, end: number, now: number, 
     return '请检查起止时间，结束时间需要晚于开始时间。'
   if (end > now) return '结束时间不能晚于现在。'
   if (end - start > 86400000) return '一次最多补记 24 小时，请检查日期。'
-  if (s.readings.some((r) => r.start < end && start < r.end))
-    return '这段时间已补记纸质阅读，请先核对。'
-  const conflict = walkConflict(s, start, end, now, ignore)
-  if (conflict) return '这段时间已有活动记录，请调整时间或查看原记录。'
+  const conflict = timeConflict(s, start, end, now, ignore)
+  if (conflict) return conflictMessage(conflict)
   if (
     s.studies.some((study) =>
       study.runningSpans.some((span) => span.start < end && start < (span.end ?? now)),
@@ -184,32 +183,14 @@ export function walkIssue(s: Snapshot, start: number, end: number, now: number, 
     return '这段时间正在计入学习，请调整时间或回学习页确认间歇。'
 }
 
-export function walkConflict(
-  s: Snapshot,
-  start: number,
-  end: number,
-  now: number,
-  ignore?: string,
-) {
-  return s.activities.find((a) => {
-    if (a.id === ignore) return false
-    if (a.status !== 'confirmed') return false
-    if (a.startedAt !== null && a.endedAt !== null) return a.startedAt < end && start < a.endedAt
-    const interval = s.breaks.find((b) => b.id === a.breakId)
-    return interval && interval.windowStart < end && start < (interval.windowEnd ?? now)
-  })
-}
-
 // Only merge a single, continuous manual walk. Timed or edited walks may contain pauses.
 export function mergeWalk(s: Snapshot, start: number, end: number, now: number) {
-  const row = walkConflict(s, start, end, now)
+  const conflict = timeConflict(s, start, end, now)
+  if (conflict?.kind !== 'activity') return
+  const row = conflict.activity
   if (
-    !row ||
-    row.kind !== 'walk' ||
-    row.source !== 'manual' ||
+    !isManualWalk(row) ||
     row.count !== null ||
-    row.breakId ||
-    row.runningSpans.length ||
     row.startedAt === null ||
     row.endedAt === null ||
     row.actualSec !== (row.endedAt - row.startedAt) / 1000 ||

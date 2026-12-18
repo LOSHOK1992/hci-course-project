@@ -1,15 +1,28 @@
-import type { Habit, Snapshot, Place } from '../model'
+import type { Habit, HabitConfig, Snapshot, Place } from '../model'
 import { campusTime, dayKey } from '../time'
 import { dayMs, startOfWeek } from './progress'
 
+export function canAdjustCycle(h: Habit, config: HabitConfig, now: number) {
+  return (
+    h.behavior === config.behavior &&
+    h.place === config.place &&
+    now < h.end &&
+    now < h.start + config.days * dayMs
+  )
+}
+
 export function habitProgress(s: Snapshot, h: Habit, now: number) {
+  // Older saves may have two cycles covering part of the same date.
+  const index = s.habits.findIndex((item) => item.id === h.id)
+  const previous = index >= 0 ? s.habits[index + 1] : undefined
+  const eligibleFrom = Math.max(h.start, previous?.end ?? 0)
   const paused = h.pauses.at(-1)?.end === null
   const confirmedBreaks = new Set(s.breaks.filter((b) => b.confirmedAt !== null).map((b) => b.id))
   const matches = s.activities.filter((a) => {
     if (a.status !== 'confirmed' || (h.place && h.place !== a.place)) return false
     const at = a.endedAt ?? a.createdAt
     if (
-      at < h.start ||
+      at < eligibleFrom ||
       at >= h.end ||
       at > now ||
       h.pauses.some((p) => p.start <= at && (p.end === null || at < p.end))

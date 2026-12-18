@@ -14,7 +14,7 @@ import type {
 } from './model'
 
 export type StudyCommand =
-  | { type: 'logReading'; start: number; end: number }
+  | { type: 'logReading'; start: number; end: number; recordId?: string }
   | { type: 'deleteReading' | 'deleteStress'; id: string }
   | { type: 'shareStress'; id: string; shared: boolean }
   | { type: 'logStress'; studyId: string; reason: string; shared: boolean }
@@ -86,6 +86,7 @@ export type MoveCommand =
   | {
       type: 'editActivity'
       activityId: string
+      period?: { start: number; end: number }
       seconds: number
       count?: number | null
       name?: string
@@ -104,7 +105,7 @@ export type RestCommand =
   | { type: 'saveSleep'; asleepAt: number; awakeAt: number; recordId?: string }
 
 export type TodayCommand =
-  | { type: 'setHabit'; config: HabitConfig }
+  | { type: 'setHabit'; config: HabitConfig; tomorrow?: boolean }
   | { type: 'nextHabit'; id: string }
   | { type: 'pauseHabit'; id: string }
   | { type: 'resumeHabit'; id: string }

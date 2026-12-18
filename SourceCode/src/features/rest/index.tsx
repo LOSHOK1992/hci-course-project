@@ -15,7 +15,9 @@ import {
 import { useApp, useNow } from '../../app/state'
 import { currentActivity, currentStudy, dailySummary } from '../../domain/selectors'
 import { campusTime, dayKey, localInput, timeOf, timerText } from '../../domain/time'
-import { overlappingSleep, validSleepPoint } from '../../domain/rules/rest'
+import { validSleepPoint } from '../../domain/rules/rest'
+import { timeConflict, conflictMessage } from '../../domain/selectors/conflicts'
+import { ConflictLink } from '../../ui/ConflictLink'
 import { relaxAnswers, type SleepRecord } from '../../domain/model'
 import { Missing, Ongoing } from '../../ui/common'
 import { RestSound } from '../../ui/Session'
@@ -505,7 +507,9 @@ function SleepForm({ record }: { record?: SleepRecord }) {
   const validStart = validSleepPoint(start, now)
   const validEnd = validSleepPoint(end, now)
   const overlap =
-    mins > 0 && validStart && validEnd ? overlappingSleep(state, start, end, record?.id) : undefined
+    mins > 0 && validStart && validEnd
+      ? timeConflict(state, start, end, now, record?.id)
+      : undefined
   const error =
     (from && !validStart) || (to && !validEnd)
       ? '入睡和醒来时间不能晚于现在，请核对日期和时间。'
@@ -516,7 +520,7 @@ function SleepForm({ record }: { record?: SleepRecord }) {
         : !(mins > 0)
           ? '请核对日期，醒来时间需要晚于入睡时间。'
           : overlap
-            ? '与已有作息重叠，请核对时间。'
+            ? conflictMessage(overlap)
             : ''
   return (
     <RestScene
@@ -639,11 +643,10 @@ function SleepForm({ record }: { record?: SleepRecord }) {
           <div role="alert">
             {error}
             {overlap && (
-              <Link className={styles.entry} state={origin} to={'/sleep?id=' + overlap.id}>
-                修改 {dayKey(overlap.asleepAt).slice(5)} {timeOf(overlap.asleepAt)} –{' '}
-                {dayKey(overlap.awakeAt).slice(5)} {timeOf(overlap.awakeAt)}
-                <ChevronRight size={17} />
-              </Link>
+              <ConflictLink
+                conflict={overlap}
+                origin={overlap.kind === 'sleep' ? origin : undefined}
+              />
             )}
           </div>
         ) : (

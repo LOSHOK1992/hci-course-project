@@ -1,23 +1,42 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import styles from './Today.module.css'
-import { useApp } from '../../app/state'
-import { dayKey, timeOf, timerText } from '../../domain/time'
+import { useApp, useNow } from '../../app/state'
+import { dayKey, timeOf, timerText, campusTime, localInput } from '../../domain/time'
+import { timeConflict, isManualWalk } from '../../domain/selectors/conflicts'
+import { ConflictLink } from '../../ui/ConflictLink'
 import { DeleteRecord, activitySource, useRecordReturn } from '../../ui/RecordActions'
 import { ConfirmButton, Missing, Page, labels } from '../../ui/common'
 import { ActivityFeedback, SwitchNote } from '../../ui/Feedback'
-import { isMove } from '../../domain/selectors'
+import { isMove, walkIssue } from '../../domain/selectors'
 import { places } from '../../domain/model'
 import { QuietPreference } from '../../ui/QuietPreference'
 export { Today } from './Today'
 
 export function Records() {
   const { id } = useParams()
+  return <RecordDetail key={id} id={id} />
+}
+function RecordDetail({ id }: { id?: string }) {
+  const now = useNow()
+  const [from, setFrom] = useState<string>()
+  const [to, setTo] = useState<string>()
   const origin = useLocation().state
   const { state, send } = useApp()
   const back = useRecordReturn()
   const a = state.activities.find((v) => v.id === id)
   if (!a || a.status !== 'confirmed') return <Missing to="/today" />
+  const manual = isManualWalk(a)
+  const start = from !== undefined ? campusTime(from) : a.startedAt
+  const end = to !== undefined ? campusTime(to) : a.endedAt
+  const period =
+    manual && start !== null && end !== null && (start !== a.startedAt || end !== a.endedAt)
+      ? { start, end }
+      : undefined
+  const issue =
+    manual && start !== null && end !== null ? walkIssue(state, start, end, now, id) : undefined
+  const conflict =
+    issue && start !== null && end !== null ? timeConflict(state, start, end, now, id) : undefined
   const b = state.breaks.find((b) => b.id === a.breakId)
   const study = state.studies.find((s) => s.id === b?.studyId)
   const max =
@@ -31,6 +50,7 @@ export function Records() {
         className="panel"
         onSubmit={(e) => {
           e.preventDefault()
+          if (issue) return
           const data = new FormData(e.currentTarget)
           send({
             type: 'editActivity',
@@ -41,7 +61,8 @@ export function Records() {
                 }
               : {}),
             activityId: a.id,
-            seconds: Number(data.get('seconds')),
+            period,
+            seconds: period ? (period.end - period.start) / 1000 : Number(data.get('seconds')),
           })
           back(a.id, 'updated')
         }}
@@ -78,21 +99,63 @@ export function Records() {
         ) : (
           a.name && <p>{a.name}</p>
         )}
+        {manual && (
+          <>
+            <label>
+              步行开始时间
+              <input
+                type="datetime-local"
+                required
+                max={localInput(now)}
+                value={from ?? localInput(a.startedAt)}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </label>
+            <label>
+              步行结束时间
+              <input
+                type="datetime-local"
+                required
+                max={localInput(now)}
+                value={to ?? localInput(a.endedAt)}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </label>
+            {issue ? (
+              <div role="alert">
+                {issue}
+                {conflict && <ConflictLink conflict={conflict} />}
+              </div>
+            ) : (
+              <p>调整起止时间时，实际时长会按新时段重算。只改时长会保留原时段。</p>
+            )}
+          </>
+        )}
         <label>
           实际时长（秒）
-          <input
-            name="seconds"
-            type="number"
-            required
-            min="0"
-            max={max}
-            defaultValue={a.actualSec ?? ''}
-          />
+          {period ? (
+            <input
+              name="seconds"
+              type="number"
+              readOnly
+              value={issue ? '' : (period.end - period.start) / 1000}
+            />
+          ) : (
+            <input
+              key="duration"
+              name="seconds"
+              type="number"
+              required
+              min="0"
+              max={max}
+              defaultValue={a.actualSec ?? ''}
+            />
+          )}
         </label>
         {state.runtime.pendingUndo?.activityId === a.id && (
           <p>保存更正后，在学习页撤销这段间歇需要再次确认。</p>
         )}
-        <button>保存更正</button>
+        <button disabled={!!issue}>保存更正</button>
       </form>
       <DeleteRecord record={a} />
       {origin?.panel === 'habits' || origin?.panel === 'weekly' ? (

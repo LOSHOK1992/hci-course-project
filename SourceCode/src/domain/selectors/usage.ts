@@ -1,23 +1,22 @@
 import type { Snapshot, Span } from '../model'
 import { campusTime, timerText } from '../time'
 import { dayMs } from './progress'
-import { unverifiedReturns, walkConflict } from './index'
+import { unverifiedReturns } from './index'
+import { timeConflict, conflictMessage } from './conflicts'
 
-export function readingIssue(s: Snapshot, start: number, end: number, now: number) {
+export function readingIssue(
+  s: Snapshot,
+  start: number,
+  end: number,
+  now: number,
+  recordId?: string,
+) {
   if (![start, end].every(Number.isSafeInteger) || start < 0 || end <= start)
     return '结束时间应晚于开始时间。'
   if (end > now) return '只能补记已经结束的阅读。'
   if (end - start > dayMs) return '请按不超过 24 小时的时段分别补记。'
-  if (s.readings.some((r) => r.start < end && start < r.end))
-    return '与已有纸质阅读重叠，请核对时段。'
-  if (
-    walkConflict(s, start, end, now) ||
-    s.activities.some(
-      (a) => a.status !== 'confirmed' && a.startedAt !== null && a.startedAt < end,
-    ) ||
-    s.sleep.some((r) => r.asleepAt < end && start < r.awakeAt)
-  )
-    return '与已记录的活动或睡眠重叠，请核对时段。'
+  const conflict = timeConflict(s, start, end, now, recordId)
+  if (conflict) return conflictMessage(conflict)
 }
 
 type Range = { start: number; end: number }

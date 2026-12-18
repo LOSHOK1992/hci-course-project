@@ -1,7 +1,7 @@
 import type { Stamp, TodayCommand } from '../commands'
 import { habitConfig, type Snapshot } from '../model'
 import { activeTrial } from '../selectors'
-import { habitProgress, midnight } from '../selectors/growth'
+import { canAdjustCycle, habitProgress, midnight } from '../selectors/growth'
 import { dayMs } from '../selectors/progress'
 import { closeSpan } from '../time'
 
@@ -34,9 +34,20 @@ export function growthRule(s: Snapshot, c: GrowthCommand, { now, id }: Stamp) {
       if (!progress.ended && !progress.achieved) return
       if (!progress.ended) start += dayMs
     }
+    if (current && !next && current.end > now) {
+      if (current.start > now || (!c.tomorrow && canAdjustCycle(current, config, now))) {
+        // Keep the identity, pauses and all earlier dates when adjusting a goal.
+        Object.assign(current, config, {
+          place: config.place,
+          end: current.start + config.days * dayMs,
+        })
+        return
+      }
+      if (current.behavior === config.behavior || c.tomorrow || current.start === now)
+        start += dayMs
+    }
     if (current) {
-      if (current.start > now || (!next && current.start === now)) s.habits.shift()
-      else current.end = Math.min(current.end, next ? start : now)
+      current.end = Math.min(current.end, Math.max(now, start))
     }
     s.habits.unshift({
       ...config,

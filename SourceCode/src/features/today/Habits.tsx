@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Award, Check, Footprints, Sprout } from 'lucide-react'
 import { useApp, useNow } from '../../app/state'
 import { habitKinds, places, type HabitConfig, type Habit } from '../../domain/model'
-import { habitProgress } from '../../domain/selectors/growth'
+import { canAdjustCycle, habitProgress } from '../../domain/selectors/growth'
 import { goalsAt, weeklyMovement } from '../../domain/selectors/progress'
 import { dayKey, timeOf } from '../../domain/time'
 import { CampusHeader } from '../../ui/Campus'
@@ -13,7 +13,9 @@ import css from './Growth.module.css'
 
 const scope = (h: HabitConfig) => (h.place ? placeNames[h.place] : '不限场景')
 function Setup({ current, close }: { current?: Habit; close: (saved: boolean) => void }) {
-  const { send } = useApp()
+  const { send, state } = useApp()
+  const now = Math.max(useNow(), state.savedAt)
+  const [defer, setDefer] = useState(false)
   const [config, set] = useState<HabitConfig>(
     current
       ? {
@@ -24,12 +26,16 @@ function Setup({ current, close }: { current?: Habit; close: (saved: boolean) =>
         }
       : { behavior: habitKinds[0], days: 7, target: 3 },
   )
+  const running = current && current.start <= now && now < current.end
+  const same = running && current.behavior === config.behavior
+  const adjustable = same && canAdjustCycle(current, config, now)
+  const tomorrow = adjustable ? defer : same || current?.start === now
   return (
     <form
       className={css.card}
       onSubmit={(e) => {
         e.preventDefault()
-        send({ type: 'setHabit', config })
+        send({ type: 'setHabit', config, tomorrow })
         close(true)
       }}
     >
@@ -94,8 +100,29 @@ function Setup({ current, close }: { current?: Habit; close: (saved: boolean) =>
           </select>
         </label>
       </div>
+      {adjustable && (
+        <label>
+          生效方式
+          <select
+            value={defer ? 'tomorrow' : 'current'}
+            onChange={(e) => setDefer(e.target.value === 'tomorrow')}
+          >
+            <option value="current">修改当前周期</option>
+            <option value="tomorrow">明天开始新周期</option>
+          </select>
+        </label>
+      )}
       <p>
-        {current ? '更换后结束原周期，保留历史。' : ''}从今天算起，每天最多点亮一次，无需连续打卡。
+        {current && current.start > now
+          ? '将更新明天开始的周期。'
+          : tomorrow
+            ? '原周期保留到今天结束，明天从零开始新周期。'
+            : adjustable
+              ? '保留原开始日期、补记和暂停记录，只更新本轮目标与周期长度。'
+              : running
+                ? '更换后保留历史，新习惯从更换时开始计入。'
+                : '从今天算起。'}
+        每天最多点亮一次，无需连续打卡。
         {config.behavior === habitKinds[0]
           ? '学习中确认的休息才会自动点亮。'
           : '确认记录后自动点亮。'}
@@ -273,7 +300,7 @@ export default function Habits() {
                           : '没有符合条件的记录。'}
                     </p>
                   )}
-                  {active && (day.canMark || day.manual) && (
+                  {((active && day.canMark) || day.manual) && (
                     <>
                       <small>补记只点亮日历，不会生成活动记录。</small>
                       <button

@@ -21,9 +21,10 @@ import {
   pendingSwitch,
   prefersQuiet,
   walkIssue,
-  walkConflict,
   mergeWalk,
 } from '../../domain/selectors'
+import { timeConflict } from '../../domain/selectors/conflicts'
+import { ConflictLink } from '../../ui/ConflictLink'
 import { campusTime, localInput, timeOf, timerText } from '../../domain/time'
 import { ConfirmButton, labels, Ongoing, placeNames } from '../../ui/common'
 import { useLaunch } from '../../ui/useLaunch'
@@ -307,10 +308,7 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
   const start = campusTime(from)
   const end = campusTime(to)
   const issue = walkIssue(state, start, end, now)
-  const conflict = end > start && end <= now ? walkConflict(state, start, end, now) : undefined
-  const interval = conflict?.breakId
-    ? state.breaks.find((b) => b.id === conflict.breakId)
-    : undefined
+  const conflict = issue ? timeConflict(state, start, end, now) : undefined
   const merged = conflict && mergeWalk(state, start, end, now)
   const period = (from: number, to: number) =>
     localInput(from).replace('T', ' ') + ' – ' + localInput(to).replace('T', ' ')
@@ -357,18 +355,7 @@ function WalkForm({ now, back }: { now: number; back: () => void }) {
       {issue ? (
         <div>
           <p role="alert">{issue}</p>
-          {conflict && (
-            <p>
-              重叠记录 ·{' '}
-              <Link to={'/records/' + conflict.id}>
-                {conflict.name || labels[conflict.kind]} ·{' '}
-                {period(
-                  conflict.startedAt ?? interval?.windowStart ?? conflict.createdAt,
-                  conflict.endedAt ?? interval?.windowEnd ?? now,
-                )}
-              </Link>
-            </p>
-          )}
+          {conflict && <ConflictLink conflict={conflict} />}
           {study && span && (
             <p>
               {study.title} · {period(span.start, span.end ?? now)}

@@ -1,4 +1,5 @@
 import { readingIssue } from '../selectors/usage'
+import { timeConflict } from '../selectors/conflicts'
 import { saveFatigue } from './fatigue'
 import type { StudyCommand, Stamp } from '../commands'
 import type { Snapshot } from '../model'
@@ -10,8 +11,14 @@ import { meta, pause, finish, schedule, touch } from './shared'
 export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
   const { now } = stamp
   if (c.type === 'logReading') {
-    if (!readingIssue(s, c.start, c.end, now))
-      s.readings.unshift({ ...meta(stamp, 'read'), start: c.start, end: c.end })
+    if (readingIssue(s, c.start, c.end, now, c.recordId)) return
+    if (c.recordId !== undefined) {
+      const row = s.readings.find((r) => r.id === c.recordId)
+      if (!row) return
+      row.start = c.start
+      row.end = c.end
+      touch(row, now)
+    } else s.readings.unshift({ ...meta(stamp, 'read'), start: c.start, end: c.end })
     return
   }
   if (c.type === 'deleteReading') {
@@ -136,6 +143,8 @@ export function studyRule(s: Snapshot, c: StudyCommand, stamp: Stamp) {
       const start = r.hiddenAt
       // Old pending reminders only prove the page was hidden through the due time.
       const returnedAt = r.returnedAt ?? r.dueAt
+      if (c.choice === 'walked' && start !== undefined && timeConflict(s, start, returnedAt, now))
+        return
       // Keep skipped intervals on the old reminder when scheduling the next one.
       if (c.choice !== 'skip') {
         delete r.returnedAt
